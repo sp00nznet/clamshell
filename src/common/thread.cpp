@@ -94,6 +94,9 @@ void SetCurrentThreadName(const char* name) {
 void SetCurrentThreadName(const char* name) {
 #ifdef __APPLE__
     pthread_setname_np(name);
+#elif defined(__EMSCRIPTEN__)
+    // azahar-web: Emscripten has no thread names.
+    (void)name;
 #elif defined(__Bitrig__) || defined(__DragonFly__) || defined(__FreeBSD__) || defined(__OpenBSD__)
     pthread_set_name_np(pthread_self(), name);
 #elif defined(__NetBSD__)

@@ -39,6 +39,15 @@ endif()
 
 option(ENABLE_LIBRETRO "Build as a LibRetro core" OFF)
 
+# azahar-web: the browser build. Every object needs -pthread so wasm memory is shared
+# (SharedArrayBuffer), which the emulator's threads require.
+# The core also uses C++ exceptions, so build with wasm exception handling.
+if (EMSCRIPTEN)
+    add_compile_options(-pthread -fwasm-exceptions)
+    add_link_options(-pthread -fwasm-exceptions)
+endif()
+option(ENABLE_WEB "Build the citra_web browser frontend (Emscripten only)" ${EMSCRIPTEN})
+
 # Some submodules like to pick their own default build type if not specified.
 # Make sure we default to Release build type always, unless the generator has custom types.
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)

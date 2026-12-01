@@ -20,12 +20,22 @@
 #ifdef HAVE_OPENAL
 #include "audio_core/openal_sink.h"
 #endif
+#ifdef __EMSCRIPTEN__
+#include "audio_core/web_sink.h" // Added by azahar-web (2026-11-30)
+#endif
 #include "common/logging/log.h"
 
 namespace AudioCore {
 namespace {
 // sink_details is ordered in terms of desirability, with the best choice at the top.
 constexpr std::array sink_details = {
+#ifdef __EMSCRIPTEN__
+    SinkDetails{SinkType::Web, "Web Audio",
+                [](std::string_view device_id) -> std::unique_ptr<Sink> {
+                    return std::make_unique<WebSink>(device_id);
+                },
+                [] { return std::vector<std::string>{"Web Audio"}; }},
+#endif
 #ifdef HAVE_LIBRETRO
     SinkDetails{SinkType::LibRetro, "libretro",
                 [](std::string_view device_id) -> std::unique_ptr<Sink> {

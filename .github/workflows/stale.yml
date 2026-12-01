@@ -1,8 +1,7 @@
 name: azahar-stale
 
-on:
-  schedule:
-    - cron: "0 0 * * *"
+# azahar-web (2026-11-30): private fork, so manual runs only (no CI minutes on push).
+on: workflow_dispatch
 
 jobs:
   stale-issues:

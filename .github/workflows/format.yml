@@ -1,10 +1,7 @@
 name: citra-format
 
-on:
-  push:
-    branches: [ "*" ]
-  pull_request:
-    branches: [ master ]
+# azahar-web (2026-11-30): private fork, so manual runs only (no CI minutes on push).
+on: workflow_dispatch
 
 jobs:
   clang-format:

@@ -1,0 +1,273 @@
+<!doctype html>
+<!-- Added by azahar-web (2026-11-30): the page for the browser build. GPLv2 or any later version. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Only this site: games, sockets (a game's network calls become WebSockets) and scripts. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:">
+<title>Azahar (web build)</title>
+<style>
+  html, body { margin: 0; background: #111; color: #ddd; font: 14px/1.4 system-ui, sans-serif; }
+  main { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; }
+  canvas { width: min(96vw, calc(82vh * 400 / 480)); aspect-ratio: 400 / 480; background: #000;
+           image-rendering: pixelated; touch-action: none; }
+  #msg { min-height: 1.4em; text-align: center; max-width: 40em; }
+  #msg.error { color: #f88; }
+  footer, details { font-size: 12px; color: #999; text-align: center; max-width: 40em; }
+  a { color: #9cf; }
+  button, label.button { background: #333; color: #eee; border: 1px solid #555; border-radius: 4px;
+                         padding: 6px 12px; font: inherit; cursor: pointer; }
+  input[type=file] { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <canvas id="screen" width="400" height="480" aria-label="3DS screens: top, and the touch screen below"></canvas>
+  <div id="msg">Loading the emulator…</div>
+  <label class="button" id="pick" hidden>Open a .3dsx<input type="file" id="file" accept=".3dsx"></label>
+  <details>
+    <summary>Controls</summary>
+    Keyboard: arrows = D-pad, I J K L = Circle Pad, X = A, Z = B, S = X, A = Y, Q = L, W = R,
+    1 = ZL, 2 = ZR, Enter = Start, Backspace = Select. A gamepad works too.
+    Click or touch the lower screen to use the touch screen.
+  </details>
+  <footer>
+    Azahar (web build), a browser build of the <a href="https://github.com/azahar-emu/azahar">Azahar</a>
+    3DS emulator. GPLv3. <a id="source" href="https://github.com/sp00nznet/azahar-web">Source code</a>.
+    Plays homebrew .3dsx files only.
+  </footer>
+</main>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const msg = (text, error) => { $("msg").textContent = text; $("msg").className = error ? "error" : ""; };
+
+// Threads need SharedArrayBuffer, which needs the COOP/COEP headers (see web/serve.py).
+if (!self.crossOriginIsolated) {
+  msg("This page must be served with the headers Cross-Origin-Opener-Policy: same-origin and " +
+      "Cross-Origin-Embedder-Policy: require-corp. Without them the browser won't allow the " +
+      "emulator's threads. See web/serve.py or web/nginx.conf.", true);
+  throw new Error("not cross-origin isolated");
+}
+
+// The page loads only .3dsx files, and by URL only from this site.
+function checkGameUrl(raw) {
+  let url;
+  try { url = new URL(raw, location.href); } catch { return null; }
+  if (url.origin !== location.origin) return null;
+  if (!url.pathname.toLowerCase().endsWith(".3dsx")) return null;
+  return url;
+}
+
+let started = false;
+function start(bytes) {
+  if (started) return;
+  started = true;
+  $("pick").hidden = true;
+  Module.FS.writeFile("/game.3dsx", bytes);
+  writeDspStub();
+  msg("Starting…");
+  const log = new URLSearchParams(location.search).get("log");
+  Module.callMain(log ? ["/game.3dsx", log] : ["/game.3dsx"]);
+  requestAnimationFrame(frame);
+}
+
+$("file").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (!f.name.toLowerCase().endsWith(".3dsx")) {
+    msg(`"${f.name}" isn't a .3dsx file. This player only runs .3dsx homebrew.`, true);
+    e.target.value = "";
+    return;
+  }
+  start(new Uint8Array(await f.arrayBuffer()));
+});
+
+// libctru's ndspInit reads sdmc:/3ds/dspfirm.cdc and won't start audio without it. Azahar's HLE
+// DSP never runs that code, only checks the header, so this is an empty component we make here:
+// header, one 2-byte segment of zeros and its SHA-256. No firmware, nothing from Nintendo.
+function writeDspStub() {
+  const dir = "/azahar/sdmc/3ds", path = dir + "/dspfirm.cdc";
+  if (Module.FS.analyzePath(path).exists) return; // a player's own file wins
+  const f = new Uint8Array(0x302), v = new DataView(f.buffer);
+  f.set([0x44, 0x53, 0x50, 0x31], 0x100);        // "DSP1"
+  v.setUint32(0x104, f.length, true);            // binary size
+  f[0x10e] = 1;                                  // one segment
+  v.setUint32(0x120, 0x300, true);               // offset
+  v.setUint32(0x128, 2, true);                   // size; address 0, program memory
+  f.set("96a296d224f285c67bee93c30f8a309157f0daa35dc5b87e410b78630a09cfc7".match(/../g)
+        .map((h) => parseInt(h, 16)), 0x130);   // SHA-256 of the two zero bytes
+  Module.FS.mkdirTree(dir);
+  Module.FS.writeFile(path, f);
+}
+
+// ---- saves: /azahar is IndexedDB-backed ----
+function persist() { if (Module.FS) Module.FS.syncfs(false, (err) => err && console.warn("save sync", err)); }
+
+// ---- video ----
+const ctx = $("screen").getContext("2d");
+const topImg = ctx.createImageData(400, 240);
+const botImg = ctx.createImageData(320, 240);
+let lastFrame = -1, frames = 0, fpsT0 = performance.now();
+
+function blit(img, ptr, x, y) {
+  const d = img.data;
+  d.set(new Uint8Array(Module.wasmMemory.buffer, ptr, d.length));
+  for (let i = 3; i < d.length; i += 4) d[i] = 255;
+  ctx.putImageData(img, x, y);
+}
+
+function frame() {
+  const status = Module._web_status();
+  if (status < 0) {
+    msg("This game couldn't start or stopped with an error. It may need system files (shared " +
+        "fonts, Mii data) that this player doesn't include. The browser console has the details.", true);
+    return;
+  }
+  if (status === 2) { msg("The game exited. Reload the page to play again."); persist(); return; }
+  pollInput();
+  const n = Module._web_frame_count();
+  if (n !== lastFrame) {
+    lastFrame = n;
+    frames++;
+    blit(topImg, Module._web_top_pixels(), 0, 0);
+    blit(botImg, Module._web_bottom_pixels(), 40, 240);
+  }
+  const now = performance.now();
+  if (now - fpsT0 >= 1000) {
+    window.azaharFps = Math.round(frames * 1000 / (now - fpsT0));
+    if (status === 1) msg(`${window.azaharFps} fps`);
+    frames = 0; fpsT0 = now;
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---- input ----
+// 3DS buttons in Settings::NativeButton order.
+const B = { A: 0, B: 1, X: 2, Y: 3, Up: 4, Down: 5, Left: 6, Right: 7, L: 8, R: 9,
+            Start: 10, Select: 11, ZL: 14, ZR: 15, Home: 16 };
+const keyMap = { ArrowUp: B.Up, ArrowDown: B.Down, ArrowLeft: B.Left, ArrowRight: B.Right,
+                 KeyX: B.A, KeyZ: B.B, KeyS: B.X, KeyA: B.Y, KeyQ: B.L, KeyW: B.R,
+                 Digit1: B.ZL, Digit2: B.ZR, Enter: B.Start, Backspace: B.Select };
+const stickKeys = { KeyI: [0, 1], KeyK: [0, -1], KeyJ: [-1, 0], KeyL: [1, 0] };
+// Standard Gamepad layout; face buttons by position, as on a 3DS (right = A, bottom = B).
+const padMap = { 0: B.B, 1: B.A, 2: B.Y, 3: B.X, 4: B.L, 5: B.R, 6: B.ZL, 7: B.ZR,
+                 8: B.Select, 9: B.Start, 12: B.Up, 13: B.Down, 14: B.Left, 15: B.Right, 16: B.Home };
+const held = new Set();
+const sent = new Map();
+let sentStick = ["0,0", "0,0"];
+
+addEventListener("keydown", (e) => {
+  if (!started || !(e.code in keyMap || e.code in stickKeys)) return;
+  held.add(e.code); e.preventDefault();
+});
+addEventListener("keyup", (e) => { held.delete(e.code); });
+addEventListener("blur", () => held.clear());
+
+function pollInput() {
+  const down = new Set();
+  for (const code of held) if (code in keyMap) down.add(keyMap[code]);
+  let sx = 0, sy = 0, cx = 0, cy = 0;
+  for (const code of held) if (code in stickKeys) { sx += stickKeys[code][0]; sy += stickKeys[code][1]; }
+  for (const pad of navigator.getGamepads ? navigator.getGamepads() : []) {
+    if (!pad || !pad.connected) continue;
+    pad.buttons.forEach((b, i) => { if (b.pressed && i in padMap) down.add(padMap[i]); });
+    const dz = (v) => (Math.abs(v) < 0.15 ? 0 : v);
+    if (pad.axes.length >= 2) { sx += dz(pad.axes[0]); sy -= dz(pad.axes[1]); }
+    if (pad.axes.length >= 4) { cx += dz(pad.axes[2]); cy -= dz(pad.axes[3]); }
+  }
+  for (const id of Object.values(B)) {
+    const on = down.has(id);
+    if ((sent.get(id) || false) !== on) { Module._web_button(id, on ? 1 : 0); sent.set(id, on); }
+  }
+  const clamp = (v) => Math.max(-1, Math.min(1, v));
+  [[sx, sy], [cx, cy]].forEach(([x, y], i) => {
+    const key = `${clamp(x)},${clamp(y)}`;
+    if (key !== sentStick[i]) { Module._web_stick(i, clamp(x), clamp(y)); sentStick[i] = key; }
+  });
+}
+
+// Touch screen: mouse, pen or finger on the lower screen. Coordinates in the 400x480 layout.
+const canvas = $("screen");
+function touchAt(e, pressed) {
+  if (!started) return;
+  const r = canvas.getBoundingClientRect();
+  const x = Math.round((e.clientX - r.left) * 400 / r.width);
+  const y = Math.round((e.clientY - r.top) * 480 / r.height);
+  Module._web_touch(x, y, pressed ? 1 : 0);
+}
+canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); touchAt(e, true); e.preventDefault(); });
+canvas.addEventListener("pointermove", (e) => { if (e.buttons) touchAt(e, true); });
+canvas.addEventListener("pointerup", (e) => touchAt(e, false));
+canvas.addEventListener("pointercancel", (e) => touchAt(e, false));
+
+// ---- audio: starts on the first click or key, as browsers require ----
+let audio = null;
+function startAudio() {
+  if (audio || !started) return;
+  const AC = self.AudioContext || self.webkitAudioContext;
+  if (!AC) { audio = "none"; console.warn("no Web Audio in this browser; playing silent"); return; }
+  const rate = Module._web_audio_rate();
+  try { audio = new AC({ sampleRate: rate }); } catch { audio = new AC(); }
+  const frames = 2048;
+  const ptr = Module._malloc(frames * 4);
+  const step = rate / audio.sampleRate; // 1 unless the browser refused our rate
+  const want = Math.ceil(frames * step);
+  // ponytail: ScriptProcessorNode is deprecated but works everywhere; AudioWorklet if it glitches.
+  const node = audio.createScriptProcessor(frames, 0, 2);
+  node.onaudioprocess = (ev) => {
+    Module._web_audio_fill(ptr, want);
+    const s = new Int16Array(Module.wasmMemory.buffer, ptr, want * 2);
+    const l = ev.outputBuffer.getChannelData(0), r = ev.outputBuffer.getChannelData(1);
+    let peak = 0;
+    for (let i = 0; i < frames; i++) {
+      const j = Math.min(want - 1, Math.floor(i * step));
+      l[i] = s[j * 2] / 32768; r[i] = s[j * 2 + 1] / 32768;
+      peak = Math.max(peak, Math.abs(l[i]));
+    }
+    window.azaharAudioPeak = Math.max(window.azaharAudioPeak || 0, peak); // read by tools/wasm_check.py
+  };
+  node.connect(audio.destination);
+  audio.resume();
+}
+for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, startAudio);
+
+// ---- runtime ----
+var Module = {
+  preRun: [() => {
+    Module.FS.mkdir("/azahar");
+    Module.FS.mount(Module.IDBFS, {}, "/azahar");
+    Module.addRunDependency("idbfs");
+    Module.FS.syncfs(true, (err) => {
+      if (err) console.warn("loading saves", err);
+      Module.removeRunDependency("idbfs");
+    });
+  }],
+  onRuntimeInitialized: async () => {
+    const commit = Module.UTF8ToString(Module._web_source_commit());
+    if (/^[0-9a-f]{7,40}$/.test(commit)) $("source").href = `https://github.com/sp00nznet/azahar-web/tree/${commit}`;
+    setInterval(persist, 3000);
+    addEventListener("pagehide", persist);
+    document.addEventListener("visibilitychange", () => document.hidden && persist());
+
+    const game = new URLSearchParams(location.search).get("game");
+    if (game === null) { $("pick").hidden = false; msg("Pick a .3dsx file to play."); return; }
+    const url = checkGameUrl(game);
+    if (!url) {
+      msg("?game= must be a .3dsx file on this site. Other sites and other file types are refused.", true);
+      $("pick").hidden = false;
+      return;
+    }
+    msg(`Downloading ${url.pathname}…`);
+    const res = await fetch(url, { credentials: "same-origin", redirect: "error" });
+    if (!res.ok) { msg(`Couldn't download ${url.pathname} (HTTP ${res.status}).`, true); return; }
+    start(new Uint8Array(await res.arrayBuffer()));
+  },
+  print: (t) => console.log(t),
+  printErr: (t) => console.warn(t),
+};
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

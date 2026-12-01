@@ -50,7 +50,10 @@ void Init() {
 
     sdl = SDL::Init();
 
+#ifndef __EMSCRIPTEN__
     udp = CemuhookUDP::Init();
+#endif
+    // azahar-web (2026-11-30): no CemuhookUDP in the browser; its sockets become WebSockets.
 }
 
 void Shutdown() {

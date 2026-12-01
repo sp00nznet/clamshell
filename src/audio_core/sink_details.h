@@ -23,6 +23,9 @@ enum class SinkType : u32 {
 #ifdef HAVE_LIBRETRO
     LibRetro = 5,
 #endif
+#ifdef __EMSCRIPTEN__
+    Web = 6, // Added by azahar-web (2026-11-30): browser build.
+#endif
 };
 
 struct SinkDetails {

@@ -1,141 +1,149 @@
-![Azahar Emulator](https://azahar-emu.org/resources/images/logo/azahar-name-and-logo.svg)
+# azahar-web
 
-![Current Release](https://img.shields.io/github/v/release/azahar-emu/azahar?label=Current%20Release)
-![Current Prerelease](https://img.shields.io/github/v/release/azahar-emu/azahar?include_prereleases&label=Current%20Prerelease)
+A browser build of the [Azahar](https://github.com/azahar-emu/azahar) 3DS emulator: it runs homebrew
+`.3dsx` files in a web page, with no install. It's a fork of Azahar with a new `citra_web` frontend,
+built with Emscripten. Azahar's own README is kept at [docs/azahar-README.md](docs/azahar-README.md).
 
-![GitHub Downloads](https://img.shields.io/github/downloads/azahar-emu/azahar/total?logo=github&label=GitHub%20Downloads)
-![Google Play Downloads](https://playbadges.pavi2410.com/badge/downloads?id=io.github.lime3ds.android&pretty&label=Play%20Store%20Downloads)
-![Flathub Downloads](https://img.shields.io/flathub/downloads/org.azahar_emu.Azahar?logo=flathub&label=Flathub%20Downloads)
-![CI Build Status](https://github.com/azahar-emu/azahar/actions/workflows/build.yml/badge.svg)
+This build is not made, checked or supported by the Azahar team. Please don't report its bugs to them.
 
-**Azahar** is a free and open-source high level Nintendo 3DS emulator for PC and mobile devices. Our goal is to give 3DS owners a place to enjoy their library of titles with improvements to the original hardware, such as higher resolutions, modern controllers or save states. The emulator also serves as a debugging hub for homebrew developers and as a research and preservation platform for the 3DS ecosystem.
+## Status
 
-The project continues the legacy of **Citra** and is actively developed by a community of contributors.
+**Alpha, first playable (2026-11-30).** Forked from Azahar `master` at `99c2e0481`.
 
-*Azahar is not affiliated with or endorsed by Nintendo.*
+- Homebrew `.3dsx` boots and plays in Chrome, Firefox and WebKit, with keyboard, gamepad, touch
+  (mouse or finger on the lower screen), sound after the first click or key, and saves that survive
+  a reload.
+- Graphics use Azahar's software renderer, so 2D games run near full speed on a desktop and
+  citro3d (3D) games are slow (see the table below).
+- Not tested yet: real Safari on a Mac, iOS Safari, and any phone.
+- Games that need system files (the shared system font, Mii data) start but show boxes for text, or
+  fail, because this player ships no system files.
 
-# Installation
+Measured with `tools/wasm_check.py` (headless, so no GPU involved; the renderer is all CPU), on the
+build workstation (12 threads), 2026-11-30:
 
-### Windows
+| Game | Chrome 158 | Firefox 157 | WebKit 27.2 (Playwright, Windows) | Safari (Mac) | Phone |
+|---|---|---|---|---|---|
+| shelf-3ds `hanging` (2D, text) | 45 fps | 46-51 fps | 46 fps | untested | untested |
+| `phase-lock-3ds` (citro3d) | 5 fps (12 on its title) | 2 fps | 4 fps | untested | untested |
+| shelf-3ds `fsvng` (citro3d, light) | 57 fps | | | | |
 
-Azahar is available as both an installer and a zip archive.
+Playwright's Windows WebKit has no Web Audio, so it plays silent there; real Safari has it.
 
-Download the latest release in your preferred format from the [Releases](https://github.com/azahar-emu/azahar/releases) page.
+## Screenshots
 
-If you are unsure of whether you want to use MSVC or MXE, use MXE.
+From `tools/wasm_check.py` in headless Chrome, on this build:
 
----
+| hanging, in play | phase-lock-3ds, in play |
+|---|---|
+| ![hanging](docs/screenshots/hanging-chrome.png) | ![phase-lock-3ds](docs/screenshots/phase-lock-chrome.png) |
 
-### MacOS
+## Getting Started
 
-To download a build that will work on all Macs, you can download the `macos-universal` build on the [Releases](https://github.com/azahar-emu/azahar/releases) page.
+You need a built player and a `.3dsx` file you're allowed to run (your own homebrew, for example).
 
-Alternatively, if you wish to download a build specifically for your Mac, you can choose either:
+### Quick start
 
-- `macos-arm64` for Apple Silicon Macs
-- `macos-x86_64` for Intel Macs
+1. Install [Python 3.10+](https://www.python.org/downloads/), [Git](https://git-scm.com/),
+   [CMake 3.25+](https://cmake.org/download/) and [Ninja](https://ninja-build.org/).
+2. Clone this repo, then double-click `Setup.cmd` (Windows) or run `./setup.sh` (macOS, Linux).
+   It checks the tools, offers to download Emscripten (about 1 GB) if it can't find it, builds the
+   player (20-40 minutes the first time) and serves it.
+3. Open <http://localhost:8000/citra_web.html> in Chrome, Firefox or Safari and pick a `.3dsx`.
 
----
+If a step fails it says what to do next in one sentence and leaves the details in
+`build-web/setup.log`. Running it again resumes.
 
-### Android
+### Step by step
 
-There are two variants of Azahar available on Android, those being the Vanilla and Google Play builds.
+The same commands the script runs.
 
-The Vanilla build is technically superior, as it uses an alternative method of file management which is faster, but isn't permitted on the Google Play store.
+1. Install Emscripten **6.0.6** ([emsdk](https://emscripten.org/docs/getting_started/downloads.html)):
+   ```
+   git clone https://github.com/emscripten-core/emsdk.git
+   cd emsdk && ./emsdk install 6.0.6 && ./emsdk activate 6.0.6
+   ```
+   Then load it in your shell: `source ./emsdk_env.sh` (Windows: `emsdk_env.bat`). `emcc --version`
+   should print `6.0.6`.
+2. Fetch the submodules (about 1.5 GB):
+   ```
+   git submodule update --init --recursive --depth 1
+   ```
+3. Configure. Takes several minutes the first time on Windows; expect warnings about shared
+   libraries, which don't matter here:
+   ```
+   emcmake cmake -S . -B build-web -G Ninja -C web/web.cmake
+   ```
+   It ends with `-- Generating done`.
+4. Build:
+   ```
+   cmake --build build-web --target citra_web
+   ```
+   It ends with `Linking CXX executable bin/Release/citra_web.html` and leaves `citra_web.html`,
+   `citra_web.js` and `citra_web.wasm` (about 10 MB) in `build-web/bin/Release/`.
+5. Serve it with the two headers it needs, then open <http://localhost:8000/citra_web.html>:
+   ```
+   python web/serve.py build-web/bin/Release 8000
+   ```
 
-For most users, we currently recommended downloading Azahar on Android via the Google Play Store for ease of accessibility:
+Usual trip-ups: on Windows, `python` may open the Microsoft Store; use `py -3` instead. A new emsdk
+install needs a new terminal (or `emsdk_env` run again) before `emcmake` is found. If port 8000 is
+taken, pass another port to `serve.py`.
 
-<a href='https://play.google.com/store/apps/details?id=io.github.lime3ds.android'><img width='180' alt='Get it on Google Play' src='https://raw.githubusercontent.com/pioug/google-play-badges/06ccd9252af1501613da2ca28eaffe31307a4e6d/svg/English.svg'/></a>
+## Usage
 
-Alternatively, you can install the app using Obtainium, allowing you to use the Vanilla variant:
-1. Download and install Obtainium from [here](https://github.com/ImranR98/Obtainium/releases) (use the file named `app-release.apk`)
-2. Open Obtainium and click 'Add App'
-3. Type `https://github.com/azahar-emu/azahar` into the 'App Source URL' section
-4. Click 'Add'
-5. Click 'Install', and select the preferred variant
+- **Pick a file**: open the page and choose a `.3dsx`. Other file types are refused.
+- **Link to a game**: `citra_web.html?game=games/mygame.3dsx` loads a `.3dsx` from the same site.
+  URLs on other sites are refused, and the page's Content-Security-Policy blocks every other
+  connection too.
+- **Controls**: arrows = D-pad, I/J/K/L = Circle Pad, X = A, Z = B, S = X, A = Y, Q = L, W = R,
+  1 = ZL, 2 = ZR, Enter = Start, Backspace = Select. A standard gamepad works (left stick = Circle
+  Pad, right stick = C-Stick, face buttons by position). Click or touch the lower screen for touch.
+- **Saves** live in the browser (IndexedDB) for that site, written every 3 seconds and when the
+  page is hidden.
+- **Logs**: add `&log=*:Debug` to the URL and open the browser console.
+- **Hosting**: the page must be sent with `Cross-Origin-Opener-Policy: same-origin` and
+  `Cross-Origin-Embedder-Policy: require-corp`, or the browser won't allow threads. The page says so
+  if they're missing. [web/nginx.conf](web/nginx.conf) has the nginx lines; `web/serve.py` does it
+  locally. Copy only `citra_web.html`, `citra_web.js` and `citra_web.wasm`.
 
-If you wish, you can also simply install the latest APK from the [Releases](https://github.com/azahar-emu/azahar/releases) page.
+How it works, and why it's built this way: [docs/web.md](docs/web.md).
 
-Keep in mind that you will not recieve automatic updates when installing via the APK.
+## Building from source
 
----
+See Step by step above. The browser build is `citra_web` (`src/citra_web/`, `web/`). Everything the
+browser can't use (Qt, SDL2, Vulkan, OpenGL, the web service, Discord) is switched off in
+[web/web.cmake](web/web.cmake), not deleted, so the tree still builds Azahar's desktop frontends.
 
-### Linux
+Check a build: `python tools/wasm_check.py "http://localhost:8000/citra_web.html?game=x.3dsx" --browser firefox`
+(needs `pip install playwright` and `playwright install`).
 
-The recommended format for using Azahar on Linux is the Flatpak available on Flathub:
+## License
 
-<a href='https://flathub.org/apps/org.azahar_emu.Azahar'><img width='180' alt='Download on Flathub' src='https://dl.flathub.org/assets/badges/flathub-badge-en.png'/></a>
+GPL-3.0-or-later, like Azahar: see [LICENSE.txt](LICENSE.txt). Some files are GPL-2.0-or-later
+([misc/licenses/gplv2.txt](misc/licenses/gplv2.txt)); each keeps its own header. Anyone who gets the
+built player from a website is owed this source, so the page links to the exact commit it was built
+from.
 
-Azahar is also available as an AppImage on the [Releases](https://github.com/azahar-emu/azahar/releases) page.
+Games you load are separate programs and keep their own licenses.
 
-There are two variants of the AppImage available, those being `azahar.AppImage` and `azahar-wayland.AppImage`.
+### Changes from upstream
 
-If you are unsure of which variant to use, we recommend using the default `azahar.AppImage`. This is because of upstream issues in the Wayland ecosystem which may cause problems when running the emulator (e.g. [#1162](https://github.com/azahar-emu/azahar/issues/1162)).
+Made by azahar-web, starting 2026-11-30 (GPLv3 section 5a). Each changed file says so where it was
+changed.
 
-Unless you explicitly require native Wayland support (e.g. you are running a system with no Xwayland), the non-Wayland variant is recommended.
-
-The Flatpak build of Azahar also has native Wayland support disabled by default. If you require native Wayland support, it can be enabled using [Flatseal](https://flathub.org/en/apps/com.github.tchx84.Flatseal).
-
-# Build instructions
-
-Please refer this repository's [wiki](https://github.com/azahar-emu/azahar/wiki/Building-From-Source) for build instructions
-
-# How can I contribute?
-
-### Pull requests
-
-If you want to implement a change and have the technical capability to do so, we would be happy to accept your contributions.
-
-If you are contributing a new feature, it is highly suggested that you first make a Feature Request issue to discuss the addition before writing any code. This is to ensure that your time isn't wasted working on a feature which isn't deemed appropriate for the project.
-
-After creating a pull request, please don't repeatedly merge `master` into your branch. A maintainer will update the branch for you if/ when it is appropriate to do so.
-
-### Language translations
-
-Additionally, we are accepting language translations on [Transifex](https://app.transifex.com/azahar/azahar). If you know a non-english language listed on our Transifex page, please feel free to contribute.
-
-> [!NOTE]
-> We are not currently accepting new languages for translation. Please do not request for new languages or language variants to be added.
-
-### Compatibility reports
-
-Even if you don't wish to contribute code or translations, you can help the project by reporting game compatibility data to our compatibility list.
-
-To do so, simply read https://github.com/azahar-emu/compatibility-list/blob/master/CONTRIBUTING.md and follow the instructions.
-
-Contributing compatibility data helps more accurately reflect the current capabilities of the emulator, so it would be highly appreciated if you could go through the reporting process after completing a game.
-
-# Minimum requirements
-
-Below are the minimum requirements to run Azahar:
-
-### Desktop
-
-```
-Operating System: Windows 10 (64-bit), MacOS 13.4 (Ventura), or modern 64-bit Linux
-CPU: x86-64/ARM64 CPU (Windows for ARM not supported).
-     Single core performance higher than 1,800 on Passmark.
-     SSE4.2 required on x86_64.
-GPU: OpenGL 4.3 or Vulkan 1.1 support
-Memory: 2GB of RAM. 4GB is recommended
-```
-### Android
-
-```
-Operating System: Android 10.0+ (64-bit)
-CPU: Snapdragon 835 SoC or better
-GPU: OpenGL ES 3.2 or Vulkan 1.1 support
-Memory: 2GB of RAM. 4GB is recommended
-```
-
-# What's next?
-
-We share public roadmaps for upcoming releases in the form of GitHub milestones.
-
-You can find these at https://github.com/azahar-emu/azahar/milestones.
-
-# Join the conversation
-
-We have a community Discord server where you can chat about the project, keep up to date with the latest announcements, or coordinate emulator development.
-
-Join at https://discord.gg/4ZjMpAp3M6
+- New: `src/citra_web/` (the browser frontend), `src/audio_core/web_sink.h` (Web Audio sink),
+  `web/` (page, server, nginx snippet, build settings), `tools/setup.py`, `tools/wasm_check.py`,
+  `Setup.cmd`, `setup.sh`, this README and `docs/web.md`.
+- `CMakeLists.txt`, `src/CMakeLists.txt`: `-pthread` and wasm exceptions under Emscripten, and the
+  `ENABLE_WEB` option.
+- `externals/CMakeLists.txt`: `tsl::robin_map` without dynarmic, and LibreSSL's arc4random on
+  Emscripten.
+- `src/core/CMakeLists.txt`: the ARM tick-count table builds without dynarmic (fastinterp uses it).
+- `src/audio_core/sink_details.*`, `src/audio_core/CMakeLists.txt`: the Web Audio sink.
+- `src/common/tar_file.cpp`, `src/core/file_sys/{archive_extsavedata,archive_ncch,ivfc_archive}.cpp`:
+  32-bit `size_t` fixes.
+- `src/common/thread.cpp`: no thread names on Emscripten.
+- `src/input_common/main.cpp`: no CemuhookUDP input on Emscripten.
+- `.github/workflows/*`: manual runs only (this fork is private).
+- Azahar's README moved to `docs/azahar-README.md`.

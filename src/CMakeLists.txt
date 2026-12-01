@@ -216,6 +216,11 @@ if (ENABLE_QT) # Or any other hypothetical future frontends
     add_subdirectory(citra_meta)
 endif()
 
+# Added by azahar-web (2026-11-30): the browser frontend.
+if (ENABLE_WEB)
+    add_subdirectory(citra_web)
+endif()
+
 if (ENABLE_LIBRETRO)
     add_subdirectory(citra_libretro)
 endif()

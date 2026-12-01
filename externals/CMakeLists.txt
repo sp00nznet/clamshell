@@ -132,6 +132,11 @@ if ("x86_64" IN_LIST ARCHITECTURE OR "arm64" IN_LIST ARCHITECTURE)
     endif()
 endif()
 
+# tsl::robin_map normally comes in through dynarmic; hosts without a JIT (wasm) add it directly.
+if (NOT TARGET tsl::robin_map)
+    add_subdirectory(dynarmic/externals/robin-map EXCLUDE_FROM_ALL)
+endif()
+
 # getopt
 if (MSVC)
     add_subdirectory(getopt EXCLUDE_FROM_ALL)
@@ -342,6 +347,13 @@ else()
     target_include_directories(ssl INTERFACE ./libressl/include)
     target_disable_warnings(ssl)
     target_compile_definitions(ssl PRIVATE -DHAVE_INET_NTOP)
+    if (EMSCRIPTEN)
+        # azahar-web: libressl has no arc4random hooks for Emscripten; its Linux ones
+        # (pthread mutex, mmap, getentropy) all exist there.
+        set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/libressl/crypto/compat/arc4random.c
+            DIRECTORY libressl/crypto
+            PROPERTIES COMPILE_DEFINITIONS __linux__)
+    endif()
     get_directory_property(OPENSSL_LIBRARIES
         DIRECTORY libressl
         DEFINITION OPENSSL_LIBS)

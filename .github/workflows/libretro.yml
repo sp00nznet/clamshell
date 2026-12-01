@@ -1,12 +1,7 @@
 name: citra-libretro
 
-on:
-  push:
-    branches: [ "*" ]
-    tags: [ "*" ]
-  pull_request:
-    branches: [ master ]
-  workflow_dispatch:
+# azahar-web (2026-11-30): private fork, so manual runs only (no CI minutes on push).
+on: workflow_dispatch
 
 env:
   CORE_ARGS: -DENABLE_LIBRETRO=ON

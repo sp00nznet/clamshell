@@ -1,0 +1,29 @@
+# Added by azahar-web (2026-11-30): the browser frontend.
+if (NOT EMSCRIPTEN)
+    message(FATAL_ERROR "citra_web only builds with Emscripten (emcmake cmake ...)")
+endif()
+
+add_executable(citra_web citra_web.cpp)
+set_target_properties(citra_web PROPERTIES SUFFIX ".html")
+target_link_libraries(citra_web PRIVATE citra_common citra_core video_core audio_core input_common)
+
+set(CITRA_WEB_SHELL "${PROJECT_SOURCE_DIR}/web/shell.html")
+target_link_options(citra_web PRIVATE
+    --shell-file "${CITRA_WEB_SHELL}"
+    -lidbfs.js
+    # main() runs on a pthread so the emulator loop can block; the page thread stays free.
+    -sPROXY_TO_PTHREAD=1
+    # Emulator threads (CPU, audio, timing, input) plus headroom; more are created on demand.
+    -sPTHREAD_POOL_SIZE=8
+    -sSTACK_SIZE=4MB
+    -sDEFAULT_PTHREAD_STACK_SIZE=2MB
+    -sINITIAL_MEMORY=512MB
+    -sMAXIMUM_MEMORY=2GB
+    -sALLOW_MEMORY_GROWTH=1
+    -sINVOKE_RUN=0
+    -sEXIT_RUNTIME=0
+    -sENVIRONMENT=web,worker
+    -sEXPORTED_FUNCTIONS=_main,_malloc
+    -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,callMain,wasmMemory,UTF8ToString,addRunDependency,removeRunDependency
+)
+set_property(TARGET citra_web APPEND PROPERTY LINK_DEPENDS "${CITRA_WEB_SHELL}")

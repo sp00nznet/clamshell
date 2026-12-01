@@ -1,0 +1,51 @@
+# The browser build
+
+How `citra_web` works, and why. Added by azahar-web, 2026-11-30.
+
+## Shape
+
+- **Threads.** Azahar runs the emulator loop, the audio and timing on several threads, so the build
+  uses Emscripten pthreads. Those need `SharedArrayBuffer`, which browsers allow only on a
+  cross-origin isolated page (COOP `same-origin` + COEP `require-corp`). `main()` runs on a pthread
+  (`-sPROXY_TO_PTHREAD`), so its emulation loop can block like on a desktop and the page's own thread
+  stays free for drawing, input and audio. All objects are built with `-pthread -fwasm-exceptions`
+  (the core uses C++ exceptions).
+- **CPU.** wasm can't generate code at run time, so Dynarmic is off (the `GENERIC` architecture) and
+  Azahar's `fastinterp` interpreter runs the ARM11. Building it without Dynarmic needed the tick-count
+  table (`arm/dynarmic/arm_tick_counts.cpp`) to build on its own.
+- **Graphics.** The software renderer. After each emulated frame the renderer calls the window's
+  `PollEvents()`, which copies both screens into two static RGBA buffers and bumps a frame counter.
+  The page reads them straight from wasm memory on `requestAnimationFrame` and `putImageData`s them
+  into one 400x480 canvas (top screen, then the bottom one centered under it). WebGL2 is GLES 3.0,
+  and Azahar's GL renderer wants desktop GL or GLES 3.2, so the GL renderer isn't used.
+- **Input.** The page turns keys and the Gamepad API into calls to `web_button` (the button index is
+  pressed as key *i* of Azahar's keyboard input engine) and `web_stick` (an `engine:web` analog
+  device). Pointer events on the lower screen go to `web_touch` in the 400x480 layout.
+- **Audio.** `AudioCore::WebSink` is a pull sink. A `ScriptProcessorNode` on the page thread calls
+  `web_audio_fill`, which runs the DSP FIFO callback, at the DSP's 32728 Hz when the browser allows
+  that rate (Chrome and Firefox do), else with a nearest-sample resample.
+- **DSP component.** libctru's `ndspInit` won't start without `sdmc:/3ds/dspfirm.cdc`. Azahar's HLE DSP
+  never runs that code; it only checks the header and the segment hashes. So the page writes its own
+  770-byte component on first run: a `DSP1` header with one 2-byte segment of zeros and that
+  segment's SHA-256. It contains nothing from Nintendo. A file the player put there wins.
+- **Files.** `/azahar` is the user directory, on IDBFS. The page restores it before `main()` runs and
+  syncs it every 3 seconds and when the page is hidden. `FileUtil::SetUserPath` is called before
+  logging starts, because the first path lookup fills in defaults that a later call won't replace.
+- **What the page refuses.** Anything but `.3dsx` from the picker, and any `?game=` that isn't a
+  same-origin `.3dsx` (`fetch` with `redirect: "error"`). A Content-Security-Policy meta tag limits
+  every connection to the site itself: a game's sockets become WebSockets under Emscripten, and this
+  stops them reaching anywhere else. The CemuhookUDP input client is left out for the same reason.
+- **No keys or system files.** `ENABLE_BUILTIN_KEYBLOB` is off and nothing is bundled (there's no
+  `.data` file). Games that need the shared font or Mii data show boxes for text or fail with a
+  message.
+
+## Tried and dropped
+
+- `wasm64` (`-sMEMORY64`) would have avoided the 32-bit `size_t` fixes, but Safari doesn't run it.
+  Four `0ULL` returns and one tar-header struct were all that broke on wasm32.
+- LibreSSL has no arc4random hooks for Emscripten. Setting the property on `compat/arc4random.c` with a
+  relative path did nothing; it needs the full path plus `DIRECTORY libressl/crypto`. The Linux hooks
+  (pthread mutex, `mmap`, `getentropy`) all exist under Emscripten.
+- The first run died with `unordered_map::at: key not found`: the frontend must fill
+  `Settings::values.lle_modules` (as libretro does), or service start-up throws.
+- `python -m http.server` alone isn't enough: without COOP/COEP the page stops with a message.

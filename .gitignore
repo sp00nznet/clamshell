@@ -64,3 +64,10 @@ GIT-TAG
 
 # verify-release.sh downloads
 verify/
+# azahar-web (2026-11-30): never commit game binaries, check screenshots or secrets
+*.3dsx
+*.3ds
+*.cia
+*.cci
+wasm_check*.png
+.env
