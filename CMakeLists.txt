@@ -169,7 +169,12 @@ option(ENABLE_SSE42 "Enable SSE4.2 optimizations on x86_64" ON)
 
 option(ENABLE_DEVELOPER_OPTIONS "Enable functionality targeted at emulator developers" OFF)
 
-option(ENABLE_BUILTIN_KEYBLOB "Enable the inclusion of the default crypto keys blob" ON)
+# azahar-web (2026-12-01): this fork carries no keys, so src/core/hw/default_keys.h is removed and
+# the option defaults to OFF. A desktop build that wants it must bring its own default_keys.h.
+option(ENABLE_BUILTIN_KEYBLOB "Enable the inclusion of the default crypto keys blob" OFF)
+if (ENABLE_BUILTIN_KEYBLOB AND NOT EXISTS "${PROJECT_SOURCE_DIR}/src/core/hw/default_keys.h")
+    message(FATAL_ERROR "ENABLE_BUILTIN_KEYBLOB needs src/core/hw/default_keys.h, which azahar-web doesn't ship")
+endif()
 
 # Compile options
 CMAKE_DEPENDENT_OPTION(COMPILE_WITH_DWARF "Add DWARF debugging information" ${IS_DEBUG_BUILD} "MINGW" OFF)

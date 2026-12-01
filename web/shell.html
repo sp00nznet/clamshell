@@ -1,41 +1,70 @@
 <!doctype html>
-<!-- Added by azahar-web (2026-11-30): the page for the browser build. GPLv2 or any later version. -->
+<!-- Added by azahar-web (2026-11-30, changed 2026-12-01): the page for the browser build.
+     GPLv2 or any later version. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Only this site: games, sockets (a game's network calls become WebSockets) and scripts. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:">
+<!-- Only this site: games, sockets (a game's network calls become WebSockets) and scripts.
+     web/nginx.conf sends the same policy as a header, which also covers the emulator's workers. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Azahar (web build)</title>
 <style>
   html, body { margin: 0; background: #111; color: #ddd; font: 14px/1.4 system-ui, sans-serif; }
   main { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; }
-  canvas { width: min(96vw, calc(82vh * 400 / 480)); aspect-ratio: 400 / 480; background: #000;
+  canvas { width: min(96vw, calc(78vh * 400 / 480)); aspect-ratio: 400 / 480; background: #000;
            image-rendering: pixelated; touch-action: none; }
   #msg { min-height: 1.4em; text-align: center; max-width: 40em; }
   #msg.error { color: #f88; }
   footer, details { font-size: 12px; color: #999; text-align: center; max-width: 40em; }
   a { color: #9cf; }
-  button, label.button { background: #333; color: #eee; border: 1px solid #555; border-radius: 4px;
-                         padding: 6px 12px; font: inherit; cursor: pointer; }
-  input[type=file] { display: none; }
+  button { background: #333; color: #eee; border: 1px solid #555; border-radius: 4px;
+           padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #9cf; }
+  /* On-screen buttons, only on touch screens. */
+  #pad { display: none; width: min(96vw, 480px); justify-content: space-between; user-select: none;
+         -webkit-user-select: none; touch-action: none; }
+  #pad.on { display: flex; }
+  #pad .grid { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px; }
+  #pad button { padding: 0; border-radius: 22px; touch-action: none; }
+  #pad button.down { background: #666; }
+  #pad .mid { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
 </style>
 </head>
 <body>
 <main>
   <canvas id="screen" width="400" height="480" aria-label="3DS screens: top, and the touch screen below"></canvas>
-  <div id="msg">Loading the emulator…</div>
-  <label class="button" id="pick" hidden>Open a .3dsx<input type="file" id="file" accept=".3dsx"></label>
+  <div id="pad" aria-hidden="true">
+    <div class="grid">
+      <button data-b="L">L</button><button data-b="Up">▲</button><span></span>
+      <button data-b="Left">◀</button><span></span><button data-b="Right">▶</button>
+      <span></span><button data-b="Down">▼</button><span></span>
+    </div>
+    <div class="mid"><button data-b="Select">SELECT</button><button data-b="Start">START</button></div>
+    <div class="grid">
+      <span></span><button data-b="X">X</button><button data-b="R">R</button>
+      <button data-b="Y">Y</button><span></span><button data-b="A">A</button>
+      <span></span><button data-b="B">B</button><span></span>
+    </div>
+  </div>
+  <div id="msg" role="status">Loading the emulator…</div>
+  <button id="pick" hidden>Open a .3dsx file…</button>
+  <input type="file" id="file" accept=".3dsx" hidden>
   <details>
     <summary>Controls</summary>
-    Keyboard: arrows = D-pad, I J K L = Circle Pad, X = A, Z = B, S = X, A = Y, Q = L, W = R,
-    1 = ZL, 2 = ZR, Enter = Start, Backspace = Select. A gamepad works too.
-    Click or touch the lower screen to use the touch screen.
+    Keyboard: arrow keys = D-pad, I J K L = Circle Pad, X = A button, Z = B button,
+    S = X button, A = Y button, Q = L, W = R, 1 = ZL, 2 = ZR, Enter = START, Backspace = SELECT.
+    A gamepad works too. Click or touch the lower screen to use the touch screen.
+    On a phone, buttons appear under the screens.
   </details>
   <footer>
-    Azahar (web build), a browser build of the <a href="https://github.com/azahar-emu/azahar">Azahar</a>
-    3DS emulator. GPLv3. <a id="source" href="https://github.com/sp00nznet/azahar-web">Source code</a>.
-    Plays homebrew .3dsx files only.
+    Azahar (web build): a browser build of the <a href="https://github.com/azahar-emu/azahar">Azahar</a>
+    3DS emulator, not made or supported by the Azahar team. Plays homebrew .3dsx files only.<br>
+    Copyright Citra Emulator Project, Azahar Emulator Project and azahar-web contributors.
+    Free software under the <a href="LICENSE.txt">GNU GPL, version 3 or later</a>, with no warranty.
+    <a id="source" href="https://github.com/sp00nznet/azahar-web">Source code</a>,
+    <a href="third-party-notices.txt">third-party notices</a>.
+    Games you load are separate programs with their own licenses.
   </footer>
 </main>
 <script>
@@ -45,22 +74,23 @@ const msg = (text, error) => { $("msg").textContent = text; $("msg").className =
 
 // Threads need SharedArrayBuffer, which needs the COOP/COEP headers (see web/serve.py).
 if (!self.crossOriginIsolated) {
-  msg("This page must be served with the headers Cross-Origin-Opener-Policy: same-origin and " +
-      "Cross-Origin-Embedder-Policy: require-corp. Without them the browser won't allow the " +
-      "emulator's threads. See web/serve.py or web/nginx.conf.", true);
+  msg("This site isn't set up to run the emulator: it has to send two headers that let the " +
+      "browser use threads (Cross-Origin-Opener-Policy and Cross-Origin-Embedder-Policy). " +
+      "If you run this site, see web/serve.py or web/nginx.conf.", true);
   throw new Error("not cross-origin isolated");
 }
 
-// The page loads only .3dsx files, and by URL only from this site.
+// By URL the page loads only .3dsx files from this site, in this page's folder or below it.
 function checkGameUrl(raw) {
   let url;
   try { url = new URL(raw, location.href); } catch { return null; }
   if (url.origin !== location.origin) return null;
+  if (!url.pathname.startsWith(new URL(".", location.href).pathname)) return null;
   if (!url.pathname.toLowerCase().endsWith(".3dsx")) return null;
   return url;
 }
 
-let started = false;
+let started = false, fromPicker = false;
 function start(bytes) {
   if (started) return;
   started = true;
@@ -68,21 +98,27 @@ function start(bytes) {
   Module.FS.writeFile("/game.3dsx", bytes);
   writeDspStub();
   msg("Starting…");
+  // ?log=*:Debug turns on the emulator's log, on a local test server only.
   const log = new URLSearchParams(location.search).get("log");
-  Module.callMain(log ? ["/game.3dsx", log] : ["/game.3dsx"]);
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  Module.callMain(log && local ? ["/game.3dsx", log] : ["/game.3dsx"]);
   requestAnimationFrame(frame);
 }
 
-$("file").addEventListener("change", async (e) => {
-  const f = e.target.files[0];
-  if (!f) return;
+function showPicker() { $("pick").hidden = started; }
+async function loadFile(f) {
+  if (started) { msg("A game is already running. Reload the page to play a different one."); return; }
   if (!f.name.toLowerCase().endsWith(".3dsx")) {
     msg(`"${f.name}" isn't a .3dsx file. This player only runs .3dsx homebrew.`, true);
-    e.target.value = "";
     return;
   }
+  fromPicker = true;
   start(new Uint8Array(await f.arrayBuffer()));
-});
+}
+$("pick").addEventListener("click", () => $("file").click());
+$("file").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) loadFile(f); });
+addEventListener("dragover", (e) => e.preventDefault());
+addEventListener("drop", (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) loadFile(f); });
 
 // libctru's ndspInit reads sdmc:/3ds/dspfirm.cdc and won't start audio without it. Azahar's HLE
 // DSP never runs that code, only checks the header, so this is an empty component we make here:
@@ -120,12 +156,21 @@ function blit(img, ptr, x, y) {
 
 function frame() {
   const status = Module._web_status();
-  if (status < 0) {
-    msg("This game couldn't start or stopped with an error. It may need system files (shared " +
-        "fonts, Mii data) that this player doesn't include. The browser console has the details.", true);
+  if (status === -2) {
+    msg("This file couldn't be loaded: it doesn't look like a working .3dsx. Reload the page to try another.", true);
     return;
   }
-  if (status === 2) { msg("The game exited. Reload the page to play again."); persist(); return; }
+  if (status < 0) {
+    msg("The game stopped with an error. It may need files from a real 3DS (the system font or " +
+        "Mii data), which this player doesn't include. The browser console has the details.", true);
+    return;
+  }
+  if (status === 2) {
+    persist();
+    msg(fromPicker ? "The game exited. Reload the page and pick the file again to play again."
+                   : "The game exited. Reload the page to play again.");
+    return;
+  }
   pollInput();
   const n = Module._web_frame_count();
   if (n !== lastFrame) {
@@ -154,20 +199,29 @@ const stickKeys = { KeyI: [0, 1], KeyK: [0, -1], KeyJ: [-1, 0], KeyL: [1, 0] };
 // Standard Gamepad layout; face buttons by position, as on a 3DS (right = A, bottom = B).
 const padMap = { 0: B.B, 1: B.A, 2: B.Y, 3: B.X, 4: B.L, 5: B.R, 6: B.ZL, 7: B.ZR,
                  8: B.Select, 9: B.Start, 12: B.Up, 13: B.Down, 14: B.Left, 15: B.Right, 16: B.Home };
-const held = new Set();
+const held = new Set();      // keyboard codes held now
+const touchHeld = new Set(); // on-screen buttons held now
+// A press stays on until the game has run two frames, so a quick tap isn't lost at a low frame rate.
+const latch = new Map();     // button -> frame count when pressed
 const sent = new Map();
 let sentStick = ["0,0", "0,0"];
+const press = (id) => latch.set(id, Module._web_frame_count());
 
 addEventListener("keydown", (e) => {
   if (!started || !(e.code in keyMap || e.code in stickKeys)) return;
-  held.add(e.code); e.preventDefault();
+  e.preventDefault();
+  if (e.repeat) return;
+  held.add(e.code);
+  if (e.code in keyMap) press(keyMap[e.code]);
 });
 addEventListener("keyup", (e) => { held.delete(e.code); });
-addEventListener("blur", () => held.clear());
+addEventListener("blur", () => { held.clear(); touchHeld.clear(); });
 
 function pollInput() {
-  const down = new Set();
+  const down = new Set(touchHeld);
   for (const code of held) if (code in keyMap) down.add(keyMap[code]);
+  const now = Module._web_frame_count();
+  for (const [id, at] of latch) { if (now - at >= 2) latch.delete(id); else down.add(id); }
   let sx = 0, sy = 0, cx = 0, cy = 0;
   for (const code of held) if (code in stickKeys) { sx += stickKeys[code][0]; sy += stickKeys[code][1]; }
   for (const pad of navigator.getGamepads ? navigator.getGamepads() : []) {
@@ -188,6 +242,18 @@ function pollInput() {
   });
 }
 
+// On-screen buttons for touch screens.
+if (matchMedia("(pointer: coarse)").matches) $("pad").classList.add("on");
+for (const btn of document.querySelectorAll("#pad button")) {
+  const id = B[btn.dataset.b];
+  const up = () => { touchHeld.delete(id); btn.classList.remove("down"); };
+  btn.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); if (!started) return; btn.setPointerCapture(e.pointerId);
+    touchHeld.add(id); press(id); btn.classList.add("down");
+  });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) btn.addEventListener(ev, up);
+}
+
 // Touch screen: mouse, pen or finger on the lower screen. Coordinates in the 400x480 layout.
 const canvas = $("screen");
 function touchAt(e, pressed) {
@@ -202,7 +268,7 @@ canvas.addEventListener("pointermove", (e) => { if (e.buttons) touchAt(e, true);
 canvas.addEventListener("pointerup", (e) => touchAt(e, false));
 canvas.addEventListener("pointercancel", (e) => touchAt(e, false));
 
-// ---- audio: starts on the first click or key, as browsers require ----
+// ---- audio: starts on the first click, touch or key, as browsers require ----
 let audio = null;
 function startAudio() {
   if (audio || !started) return;
@@ -211,9 +277,9 @@ function startAudio() {
   const rate = Module._web_audio_rate();
   try { audio = new AC({ sampleRate: rate }); } catch { audio = new AC(); }
   const frames = 2048;
-  const ptr = Module._malloc(frames * 4);
   const step = rate / audio.sampleRate; // 1 unless the browser refused our rate
-  const want = Math.ceil(frames * step);
+  const want = Math.ceil(frames * step);  // samples to pull per block
+  const ptr = Module._malloc(want * 4);   // stereo s16
   // ponytail: ScriptProcessorNode is deprecated but works everywhere; AudioWorklet if it glitches.
   const node = audio.createScriptProcessor(frames, 0, 2);
   node.onaudioprocess = (ev) => {
@@ -252,17 +318,22 @@ var Module = {
     document.addEventListener("visibilitychange", () => document.hidden && persist());
 
     const game = new URLSearchParams(location.search).get("game");
-    if (game === null) { $("pick").hidden = false; msg("Pick a .3dsx file to play."); return; }
+    if (game === null) { showPicker(); msg("Pick a .3dsx file to play, or drop one on the page."); return; }
     const url = checkGameUrl(game);
     if (!url) {
-      msg("?game= must be a .3dsx file on this site. Other sites and other file types are refused.", true);
-      $("pick").hidden = false;
+      msg("That game link isn't allowed: it must be a .3dsx file on this site. You can pick a file instead.", true);
+      showPicker();
       return;
     }
     msg(`Downloading ${url.pathname}…`);
-    const res = await fetch(url, { credentials: "same-origin", redirect: "error" });
-    if (!res.ok) { msg(`Couldn't download ${url.pathname} (HTTP ${res.status}).`, true); return; }
-    start(new Uint8Array(await res.arrayBuffer()));
+    try {
+      const res = await fetch(url, { credentials: "same-origin", redirect: "error" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      start(new Uint8Array(await res.arrayBuffer()));
+    } catch (err) {
+      msg(`Couldn't download ${url.pathname} (${err.message}). You can pick a file instead.`, true);
+      showPicker();
+    }
   },
   print: (t) => console.log(t),
   printErr: (t) => console.warn(t),

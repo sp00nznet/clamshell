@@ -11,16 +11,18 @@ This build is not made, checked or supported by the Azahar team. Please don't re
 **Alpha, first playable (2026-11-30).** Forked from Azahar `master` at `99c2e0481`.
 
 - Homebrew `.3dsx` boots and plays in Chrome, Firefox and WebKit, with keyboard, gamepad, touch
-  (mouse or finger on the lower screen), sound after the first click or key, and saves that survive
-  a reload.
+  (mouse or finger on the lower screen), on-screen buttons on touch screens, sound after the first
+  click or key, and saves that survive a reload.
 - Graphics use Azahar's software renderer, so 2D games run near full speed on a desktop and
   citro3d (3D) games are slow (see the table below).
 - Not tested yet: real Safari on a Mac, iOS Safari, and any phone.
-- Games that need system files (the shared system font, Mii data) start but show boxes for text, or
-  fail, because this player ships no system files.
+- It ships no Nintendo system files, keys or firmware. Games that use the system font get Azahar's
+  open-source stand-in font, which may show boxes for some text. Games that need Mii data or other
+  real system files fail with a message.
 
 Measured with `tools/wasm_check.py` (headless, so no GPU involved; the renderer is all CPU), on the
-build workstation (12 threads), 2026-11-30:
+build workstation (12 threads), 2026-11-30. A re-run while the machine was busy with other jobs got
+about 40 fps for hanging and 2-4 fps in play for phase-lock, so take these as rough:
 
 | Game | Chrome 158 | Firefox 157 | WebKit 27.2 (Playwright, Windows) | Safari (Mac) | Phone |
 |---|---|---|---|---|---|
@@ -32,7 +34,8 @@ Playwright's Windows WebKit has no Web Audio, so it plays silent there; real Saf
 
 ## Screenshots
 
-From `tools/wasm_check.py` in headless Chrome, on this build:
+From `tools/wasm_check.py` in headless Chrome, on this build. The games shown are our own and are
+not covered by this repo's GPL (all rights reserved):
 
 | hanging, in play | phase-lock-3ds, in play |
 |---|---|
@@ -80,7 +83,8 @@ The same commands the script runs.
    cmake --build build-web --target citra_web
    ```
    It ends with `Linking CXX executable bin/Release/citra_web.html` and leaves `citra_web.html`,
-   `citra_web.js` and `citra_web.wasm` (about 10 MB) in `build-web/bin/Release/`.
+   `citra_web.js`, `citra_web.wasm` (about 10 MB), `LICENSE.txt` and `third-party-notices.txt` in
+   `build-web/bin/Release/`.
 5. Serve it with the two headers it needs, then open <http://localhost:8000/citra_web.html>:
    ```
    python web/serve.py build-web/bin/Release 8000
@@ -93,19 +97,23 @@ taken, pass another port to `serve.py`.
 ## Usage
 
 - **Pick a file**: open the page and choose a `.3dsx`. Other file types are refused.
-- **Link to a game**: `citra_web.html?game=games/mygame.3dsx` loads a `.3dsx` from the same site.
-  URLs on other sites are refused, and the page's Content-Security-Policy blocks every other
-  connection too.
+- **Link to a game**: `citra_web.html?game=games/mygame.3dsx` loads a `.3dsx` from the same site, in
+  the page's folder or below it. Anything else is refused, and the Content-Security-Policy blocks
+  every other connection too. You can also drop a `.3dsx` on the page.
 - **Controls**: arrows = D-pad, I/J/K/L = Circle Pad, X = A, Z = B, S = X, A = Y, Q = L, W = R,
   1 = ZL, 2 = ZR, Enter = Start, Backspace = Select. A standard gamepad works (left stick = Circle
   Pad, right stick = C-Stick, face buttons by position). Click or touch the lower screen for touch.
+  On a touch screen, D-pad, A/B/X/Y, L/R, START and SELECT buttons appear under the screens.
 - **Saves** live in the browser (IndexedDB) for that site, written every 3 seconds and when the
   page is hidden.
-- **Logs**: add `&log=*:Debug` to the URL and open the browser console.
+- **Logs**: add `&log=*:Debug` to the URL and open the browser console (on localhost only).
 - **Hosting**: the page must be sent with `Cross-Origin-Opener-Policy: same-origin` and
-  `Cross-Origin-Embedder-Policy: require-corp`, or the browser won't allow threads. The page says so
-  if they're missing. [web/nginx.conf](web/nginx.conf) has the nginx lines; `web/serve.py` does it
-  locally. Copy only `citra_web.html`, `citra_web.js` and `citra_web.wasm`.
+  `Cross-Origin-Embedder-Policy: require-corp`, or the browser won't allow threads (the page says so
+  if they're missing), plus the Content-Security-Policy header, which also covers the emulator's
+  workers. [web/nginx.conf](web/nginx.conf) has the nginx lines and why. `web/serve.py` does the same
+  locally (it listens on 127.0.0.1 unless you pass a bind address). Upload `citra_web.html`,
+  `citra_web.js`, `citra_web.wasm`, `LICENSE.txt` and `third-party-notices.txt`, ideally on an origin
+  of its own. Hosting it publicly means offering the exact source too (GPLv3 section 6).
 
 How it works, and why it's built this way: [docs/web.md](docs/web.md).
 
@@ -125,7 +133,9 @@ GPL-3.0-or-later, like Azahar: see [LICENSE.txt](LICENSE.txt). Some files are GP
 built player from a website is owed this source, so the page links to the exact commit it was built
 from.
 
-Games you load are separate programs and keep their own licenses.
+The built player ships `LICENSE.txt` and `third-party-notices.txt` (every linked library's license,
+written by [web/notices.cmake](web/notices.cmake)), and its footer carries the copyright, license and
+source links. Games you load are separate programs and keep their own licenses.
 
 ### Changes from upstream
 
@@ -133,7 +143,8 @@ Made by azahar-web, starting 2026-11-30 (GPLv3 section 5a). Each changed file sa
 changed.
 
 - New: `src/citra_web/` (the browser frontend), `src/audio_core/web_sink.h` (Web Audio sink),
-  `web/` (page, server, nginx snippet, build settings), `tools/setup.py`, `tools/wasm_check.py`,
+  `web/` (page, server, nginx snippet, build settings, license notices), `tools/setup.py`,
+  `tools/wasm_check.py`,
   `Setup.cmd`, `setup.sh`, this README and `docs/web.md`.
 - `CMakeLists.txt`, `src/CMakeLists.txt`: `-pthread` and wasm exceptions under Emscripten, and the
   `ENABLE_WEB` option.
@@ -145,5 +156,7 @@ changed.
   32-bit `size_t` fixes.
 - `src/common/thread.cpp`: no thread names on Emscripten.
 - `src/input_common/main.cpp`: no CemuhookUDP input on Emscripten.
+- `src/core/hw/default_keys.h` removed and `ENABLE_BUILTIN_KEYBLOB` defaults to OFF (2026-12-01):
+  this fork carries no keys. Upstream's history still has the file.
 - `.github/workflows/*`: manual runs only (this fork is private).
 - Azahar's README moved to `docs/azahar-README.md`.

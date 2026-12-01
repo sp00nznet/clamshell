@@ -6,6 +6,9 @@
 - Make the network pieces optional in CMake (LibreSSL, enet, `HTTP:C`/`SSL:C`/`AM` crypto) so the
   browser build can drop them; today they build and the page's CSP blocks their connections.
 - Double-buffer the screens if tearing shows.
+- A Circle Pad on the on-screen controls, and a landscape phone layout (the screens are small at 844x390).
+- Keep the footer on screen at 1280x720, and don't let the fps counter hide other messages.
+- Turn the QA probes (fake gamepad, refusal list) into `tools/wasm_check.py` options.
 - Replace `ScriptProcessorNode` with an `AudioWorklet` if audio glitches.
 - Swap games without a reload.
 

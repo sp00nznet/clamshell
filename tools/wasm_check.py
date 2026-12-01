@@ -5,10 +5,11 @@ Needs the page served (web/serve.py) and Python Playwright (chromium/firefox/web
         [--out shot.png] [--keys Enter@6,KeyX@9] [--tap 200,360@12] [--shots 10,20]
 --keys holds each key for 150 ms at the given second; --tap touches the 400x480 layout.
 --print EXPR evaluates JS at the end. --shots also saves out-<sec>.png at those seconds. Exits 1 if the page threw or the emulator
-reported an error. Added by azahar-web (2026-11-30), from themepark-recomp's tools/wasm_check.py.
+reported an error. Added by azahar-web (2026-11-30, changed 2026-12-01), from themepark-recomp's tools/wasm_check.py.
 """
 import argparse
 import sys
+import time
 from playwright.sync_api import sync_playwright
 
 ap = argparse.ArgumentParser()
@@ -40,6 +41,7 @@ with sync_playwright() as p:
     kind = getattr(p, a.browser)
     b = kind.launch(channel='chrome') if a.browser == 'chromium' else kind.launch()
     pg = b.new_page(viewport={'width': 900, 'height': 1000})
+    pg.set_default_timeout(30000)
     bad = []
     pg.on('console', lambda m: print('[page]', m.text[:300]))
     pg.on('pageerror', lambda e: (print('[error]', e), bad.append(str(e))))
@@ -49,18 +51,18 @@ with sync_playwright() as p:
     for at, what, arg in events + [(a.secs, 'end', None)]:
         while t < at:
             step = min(1.0, at - t)
-            pg.wait_for_timeout(step * 1000)
+            time.sleep(step)  # not wait_for_timeout: it can hang on Firefox while the page is busy
             t += step
             f = pg.evaluate('window.azaharFps || 0')
             if f:
                 fps.append(f)
         if what == 'key':
-            pg.keyboard.down(arg); pg.wait_for_timeout(150); pg.keyboard.up(arg)
+            pg.keyboard.down(arg); time.sleep(0.15); pg.keyboard.up(arg)
         elif what == 'tap':
             box = pg.locator('#screen').bounding_box()
             x = box['x'] + arg[0] * box['width'] / 400
             y = box['y'] + arg[1] * box['height'] / 480
-            pg.mouse.move(x, y); pg.mouse.down(); pg.wait_for_timeout(150); pg.mouse.up()
+            pg.mouse.move(x, y); pg.mouse.down(); time.sleep(0.15); pg.mouse.up()
         elif what == 'shot':
             name = a.out.replace('.png', '-%d.png' % at)
             pg.screenshot(path=name); print('screenshot:', name)

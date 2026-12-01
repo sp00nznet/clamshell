@@ -35,9 +35,15 @@ How `citra_web` works, and why. Added by azahar-web, 2026-11-30.
   same-origin `.3dsx` (`fetch` with `redirect: "error"`). A Content-Security-Policy meta tag limits
   every connection to the site itself: a game's sockets become WebSockets under Emscripten, and this
   stops them reaching anywhere else. The CemuhookUDP input client is left out for the same reason.
-- **No keys or system files.** `ENABLE_BUILTIN_KEYBLOB` is off and nothing is bundled (there's no
-  `.data` file). Games that need the shared font or Mii data show boxes for text or fail with a
-  message.
+- **No keys, firmware or Nintendo system files.** `ENABLE_BUILTIN_KEYBLOB` is off, upstream's
+  `default_keys.h` is removed, and no game data is bundled (there's no `.data` file). Azahar's own
+  open-source system archives (a stand-in system font built from Montserrat and GNU Unifont, a bad-word
+  list) are compiled in, as upstream does. Games that need Mii data fail with a message.
+- **Licenses.** Each build writes `LICENSE.txt` and `third-party-notices.txt` next to the player
+  (`web/notices.cmake`; keep its list in step with the link line). The footer has the copyright,
+  the license, the no-warranty line and the exact source commit.
+- **Input latching.** A key or on-screen button press stays on until the emulator has drawn two more
+  frames, so a quick tap isn't lost when a 3D game runs at 3-5 fps.
 
 ## Tried and dropped
 
@@ -49,3 +55,7 @@ How `citra_web` works, and why. Added by azahar-web, 2026-11-30.
 - The first run died with `unordered_map::at: key not found`: the frontend must fill
   `Settings::values.lle_modules` (as libretro does), or service start-up throws.
 - `python -m http.server` alone isn't enough: without COOP/COEP the page stops with a message.
+- A `<meta>` CSP alone doesn't cover the emulator: it runs in workers, which take their policy from
+  their own script's response headers. So serve.py and nginx.conf send it as a header too.
+- `page.wait_for_timeout` in Playwright hung on Firefox while the emulator was busy, so the check
+  sleeps in Python instead.

@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <atomic>
 #include <cstring>
 #include <memory>
@@ -150,7 +151,7 @@ EMSCRIPTEN_KEEPALIVE void web_button(int button, int pressed) {
 }
 
 EMSCRIPTEN_KEEPALIVE void web_stick(int index, float x, float y) {
-    if (index < 0 || index >= Settings::NativeAnalog::NumAnalogs) {
+    if (index < 0 || index >= Settings::NativeAnalog::NumAnalogs || std::isnan(x) || std::isnan(y)) {
         return;
     }
     sticks[index][0] = std::clamp(x, -1.0f, 1.0f);

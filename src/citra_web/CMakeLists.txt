@@ -27,3 +27,10 @@ target_link_options(citra_web PRIVATE
     -sEXPORTED_RUNTIME_METHODS=FS,IDBFS,callMain,wasmMemory,UTF8ToString,addRunDependency,removeRunDependency
 )
 set_property(TARGET citra_web APPEND PROPERTY LINK_DEPENDS "${CITRA_WEB_SHELL}")
+
+# Ship the licenses with the binary: the GPL text and every linked library's notice.
+add_custom_command(TARGET citra_web POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy "${PROJECT_SOURCE_DIR}/LICENSE.txt" "$<TARGET_FILE_DIR:citra_web>/LICENSE.txt"
+    COMMAND ${CMAKE_COMMAND} -DSRC=${PROJECT_SOURCE_DIR} -DEMSCRIPTEN_ROOT=${EMSCRIPTEN_ROOT_PATH}
+            -DOUT=$<TARGET_FILE_DIR:citra_web>/third-party-notices.txt -P "${PROJECT_SOURCE_DIR}/web/notices.cmake"
+    VERBATIM)

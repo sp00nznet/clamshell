@@ -33,7 +33,9 @@ def fail(sentence):
 def run(cmd, what, shell=False):
     print('-> ' + what)
     log('$ ' + (cmd if isinstance(cmd, str) else ' '.join(cmd)))
-    p = subprocess.run(cmd, cwd=ROOT, shell=shell, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+    # From Git Bash, MSYSTEM makes emsdk_env.bat print bash exports instead of setting cmd's environment.
+    env = {k: v for k, v in os.environ.items() if k != 'MSYSTEM'}
+    p = subprocess.run(cmd, cwd=ROOT, shell=shell, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                        text=True, encoding='utf-8', errors='replace')
     log(p.stdout)
     if p.returncode != 0:
@@ -74,7 +76,8 @@ def main():
         print('Emscripten (emsdk %s) is needed to build for the browser. It is about 1 GB.' % EMSDK_VERSION)
         if not ask('Download it into %s?' % target):
             fail('Stopped: no emsdk. Install it yourself, or run this again with --emsdk PATH.')
-        run(['git', 'clone', 'https://github.com/emscripten-core/emsdk.git', target], 'download emsdk')
+        run(['git', 'clone', '--depth', '1', '--branch', EMSDK_VERSION,
+             'https://github.com/emscripten-core/emsdk.git', target], 'download emsdk')
         emsdk = target
     emsdk_cmd = os.path.join(emsdk, 'emsdk.bat' if WIN else 'emsdk')
     if not os.path.isdir(os.path.join(emsdk, 'upstream', 'emscripten')):
