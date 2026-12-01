@@ -100,8 +100,9 @@ taken, pass another port to `serve.py`.
 - **Link to a game**: `citra_web.html?game=games/mygame.3dsx` loads a `.3dsx` from the same site, in
   the page's folder or below it. Anything else is refused, and the Content-Security-Policy blocks
   every other connection too. You can also drop a `.3dsx` on the page.
-- **Controls**: arrows = D-pad, I/J/K/L = Circle Pad, X = A, Z = B, S = X, A = Y, Q = L, W = R,
-  1 = ZL, 2 = ZR, Enter = Start, Backspace = Select. A standard gamepad works (left stick = Circle
+- **Controls**: arrows = D-pad, I/J/K/L = Circle Pad, A = A, S = B, Z = X, X = Y (the face
+  buttons match Azahar's desktop defaults), Q = L, W = R, 1 = ZL, 2 = ZR, Enter = Start,
+  Backspace = Select. A standard gamepad works (left stick = Circle
   Pad, right stick = C-Stick, face buttons by position). Click or touch the lower screen for touch.
   On a touch screen, D-pad, A/B/X/Y, L/R, START and SELECT buttons appear under the screens.
 - **Saves** live in the browser (IndexedDB) for that site, written every 3 seconds and when the

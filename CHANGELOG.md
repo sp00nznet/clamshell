@@ -18,6 +18,7 @@ azahar-web's own changes. Azahar's history is in git (`upstream` remote).
 ### Changed
 - The file button is a real button, so keyboard users can reach it. Download failures say so and
   bring the file button back. Clearer messages for a bad file and for a site without COOP/COEP.
+- Keyboard face buttons now match Azahar's desktop defaults (A key = A button, S = B, Z = X, X = Y).
 - `?game=` must be in the page's folder or below. `?log=` works on localhost only.
 - serve.py listens on 127.0.0.1 by default and sends the CSP as a header; nginx.conf does too.
 - `tools/setup.py` works from Git Bash and pins the emsdk clone. `Setup.cmd` no longer runs twice.

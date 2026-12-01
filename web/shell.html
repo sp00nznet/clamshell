@@ -52,8 +52,9 @@
   <input type="file" id="file" accept=".3dsx" hidden>
   <details>
     <summary>Controls</summary>
-    Keyboard: arrow keys = D-pad, I J K L = Circle Pad, X = A button, Z = B button,
-    S = X button, A = Y button, Q = L, W = R, 1 = ZL, 2 = ZR, Enter = START, Backspace = SELECT.
+    Keyboard: arrow keys = D-pad, I J K L = Circle Pad, A = A button, S = B button,
+    Z = X button, X = Y button, Q = L, W = R, 1 = ZL, 2 = ZR, Enter = START, Backspace = SELECT
+    (in some games START quits).
     A gamepad works too. Click or touch the lower screen to use the touch screen.
     On a phone, buttons appear under the screens.
   </details>
@@ -161,8 +162,9 @@ function frame() {
     return;
   }
   if (status < 0) {
-    msg("The game stopped with an error. It may need files from a real 3DS (the system font or " +
-        "Mii data), which this player doesn't include. The browser console has the details.", true);
+    msg("The game stopped with an error. The file may be damaged, or the game may need files from " +
+        "a real 3DS (such as Mii data) that this player doesn't include. Reload the page to try " +
+        "again. The browser console has the details.", true);
     return;
   }
   if (status === 2) {
@@ -193,7 +195,8 @@ function frame() {
 const B = { A: 0, B: 1, X: 2, Y: 3, Up: 4, Down: 5, Left: 6, Right: 7, L: 8, R: 9,
             Start: 10, Select: 11, ZL: 14, ZR: 15, Home: 16 };
 const keyMap = { ArrowUp: B.Up, ArrowDown: B.Down, ArrowLeft: B.Left, ArrowRight: B.Right,
-                 KeyX: B.A, KeyZ: B.B, KeyS: B.X, KeyA: B.Y, KeyQ: B.L, KeyW: B.R,
+                 // Face buttons as in Azahar's desktop defaults: the A key is the A button.
+                 KeyA: B.A, KeyS: B.B, KeyZ: B.X, KeyX: B.Y, KeyQ: B.L, KeyW: B.R,
                  Digit1: B.ZL, Digit2: B.ZR, Enter: B.Start, Backspace: B.Select };
 const stickKeys = { KeyI: [0, 1], KeyK: [0, -1], KeyJ: [-1, 0], KeyL: [1, 0] };
 // Standard Gamepad layout; face buttons by position, as on a 3DS (right = A, bottom = B).
