@@ -15,7 +15,10 @@ This build is not made, checked or supported by the Azahar team. Please don't re
   click or key, and saves that survive a reload.
 - Graphics use Azahar's software renderer, so 2D games run near full speed on a desktop and
   citro3d (3D) games are slow (see the table below).
-- Not tested yet: real Safari on a Mac, iOS Safari, and any phone.
+- Real Safari 18.6 (macOS 15.7, netlab's Mac VM) plays both test games, keeps saves across a reload
+  and starts a second game in the same tab. Its sound is untested (the VM has no audio output).
+- Not tested yet: iOS Safari and any real phone (the phone layout was checked in a phone-sized
+  browser window with touch).
 - It ships no Nintendo system files, keys or firmware. Games that use the system font get Azahar's
   open-source stand-in font, which may show boxes for some text. Games that need Mii data or other
   real system files fail with a message.
@@ -24,13 +27,14 @@ Measured with `tools/wasm_check.py` (headless, so no GPU involved; the renderer 
 build workstation (12 threads), 2026-11-30. A re-run while the machine was busy with other jobs got
 about 40 fps for hanging and 2-4 fps in play for phase-lock, so take these as rough:
 
-| Game | Chrome 158 | Firefox 157 | WebKit 27.2 (Playwright, Windows) | Safari (Mac) | Phone |
+| Game | Chrome 158 | Firefox 157 | WebKit 27.2 (Playwright, Windows) | Safari 18.6 (Mac VM, 4 cores) | Phone |
 |---|---|---|---|---|---|
-| shelf-3ds `hanging` (2D, text) | 45 fps | 46-51 fps | 46 fps | untested | untested |
-| `phase-lock-3ds` (citro3d) | 5 fps (12 on its title) | 2 fps | 4 fps | untested | untested |
+| shelf-3ds `hanging` (2D, text) | 45 fps | 46-51 fps | 46 fps | 30 fps | untested |
+| `phase-lock-3ds` (citro3d) | 5 fps (12 on its title) | 2 fps | 4 fps | 3-5 fps (10 on its title) | untested |
 | shelf-3ds `fsvng` (citro3d, light) | 57 fps | | | | |
 
-Playwright's Windows WebKit has no Web Audio, so it plays silent there; real Safari has it.
+Playwright's Windows WebKit has no Web Audio, so it plays silent there. The Safari row was driven
+through `safaridriver` on netlab's macOS VM (no GPU; the renderer doesn't use one anyway).
 
 ## Screenshots
 

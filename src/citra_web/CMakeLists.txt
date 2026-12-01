@@ -17,8 +17,11 @@ target_link_options(citra_web PRIVATE
     -sPTHREAD_POOL_SIZE=8
     -sSTACK_SIZE=4MB
     -sDEFAULT_PTHREAD_STACK_SIZE=2MB
-    -sINITIAL_MEMORY=512MB
-    -sMAXIMUM_MEMORY=2GB
+    # The emulator settles at about 613 MB (phase-lock-3ds, hanging); start there so it rarely grows.
+    # A 1 GB ceiling (not 2 GB) keeps what a browser reserves per page small: Safari failed to
+    # start a second game in the same tab with a 2 GB ceiling.
+    -sINITIAL_MEMORY=640MB
+    -sMAXIMUM_MEMORY=1GB
     -sALLOW_MEMORY_GROWTH=1
     -sINVOKE_RUN=0
     -sEXIT_RUNTIME=0

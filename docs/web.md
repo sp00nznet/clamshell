@@ -29,7 +29,7 @@ How `citra_web` works, and why. Added by azahar-web, 2026-11-30.
   770-byte component on first run: a `DSP1` header with one 2-byte segment of zeros and that
   segment's SHA-256. It contains nothing from Nintendo. A file the player put there wins.
 - **Files.** `/azahar` is the user directory, on IDBFS. The page restores it before `main()` runs and
-  syncs it every 3 seconds and when the page is hidden. `FileUtil::SetUserPath` is called before
+  syncs it every 3 seconds (see Tried and dropped for why not on page hide). `FileUtil::SetUserPath` is called before
   logging starts, because the first path lookup fills in defaults that a later call won't replace.
 - **What the page refuses.** Anything but `.3dsx` from the picker, and any `?game=` that isn't a
   same-origin `.3dsx` (`fetch` with `redirect: "error"`). A Content-Security-Policy meta tag limits
@@ -57,5 +57,11 @@ How `citra_web` works, and why. Added by azahar-web, 2026-11-30.
 - `python -m http.server` alone isn't enough: without COOP/COEP the page stops with a message.
 - A `<meta>` CSP alone doesn't cover the emulator: it runs in workers, which take their policy from
   their own script's response headers. So serve.py and nginx.conf send it as a header too.
+- Syncing saves on `pagehide`/`visibilitychange` broke Safari: it froze the old page mid-write, and
+  the next page in that tab waited forever for its save restore ("Loading the emulator…"). An
+  `unload` listener didn't help. Now saves sync only every 3 seconds, and the restore gives up
+  after 10 seconds with saving off for that visit, so it can't overwrite saves either.
+- A 2 GB memory ceiling wasn't the Safari problem, but the emulator only needs about 613 MB, so
+  the build now starts at 640 MB with a 1 GB ceiling.
 - `page.wait_for_timeout` in Playwright hung on Firefox while the emulator was busy, so the check
   sleeps in Python instead.

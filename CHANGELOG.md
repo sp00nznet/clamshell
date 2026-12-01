@@ -21,6 +21,8 @@ azahar-web's own changes. Azahar's history is in git (`upstream` remote).
 - Keyboard face buttons now match Azahar's desktop defaults (A key = A button, S = B, Z = X, X = Y).
 - `?game=` must be in the page's folder or below. `?log=` works on localhost only.
 - serve.py listens on 127.0.0.1 by default and sends the CSP as a header; nginx.conf does too.
+- Safari: saves sync every 3 s only (syncing as the page left froze the next load in that tab),
+  and the save restore gives up after 10 s with saving off for that visit. Memory 640 MB, max 1 GB.
 - `tools/setup.py` works from Git Bash and pins the emsdk clone. `Setup.cmd` no longer runs twice.
 
 ### Removed

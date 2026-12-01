@@ -15,7 +15,8 @@
   canvas { width: min(96vw, calc(78vh * 400 / 480)); aspect-ratio: 400 / 480; background: #000;
            image-rendering: pixelated; touch-action: none; }
   #msg { min-height: 1.4em; text-align: center; max-width: 40em; }
-  #msg.error { color: #f88; }
+  #msg.error, .error { color: #f88; }
+  #note { text-align: center; max-width: 40em; }
   footer, details { font-size: 12px; color: #999; text-align: center; max-width: 40em; }
   a { color: #9cf; }
   button { background: #333; color: #eee; border: 1px solid #555; border-radius: 4px;
@@ -48,6 +49,7 @@
     </div>
   </div>
   <div id="msg" role="status">Loading the emulator…</div>
+  <div id="note" class="error"></div>
   <button id="pick" hidden>Open a .3dsx file…</button>
   <input type="file" id="file" accept=".3dsx" hidden>
   <details>
@@ -140,7 +142,8 @@ function writeDspStub() {
 }
 
 // ---- saves: /azahar is IndexedDB-backed ----
-function persist() { if (Module.FS) Module.FS.syncfs(false, (err) => err && console.warn("save sync", err)); }
+let savesOn = false;
+function persist() { if (savesOn) Module.FS.syncfs(false, (err) => err && console.warn("save sync", err)); }
 
 // ---- video ----
 const ctx = $("screen").getContext("2d");
@@ -308,17 +311,27 @@ var Module = {
     Module.FS.mkdir("/azahar");
     Module.FS.mount(Module.IDBFS, {}, "/azahar");
     Module.addRunDependency("idbfs");
-    Module.FS.syncfs(true, (err) => {
-      if (err) console.warn("loading saves", err);
+    // Safari can leave the restore hanging if the last page in this tab was frozen mid-save. After
+    // 10 s start anyway, with saving off for this visit so a partial restore never overwrites saves.
+    let settled = false;
+    const done = (ok) => {
+      if (settled) return;
+      settled = true;
+      savesOn = ok;
+      if (!ok) $("note").textContent = "Saves couldn't be loaded, so saving is off on this visit. " +
+                                       "Open the page in a new tab to keep your saves.";
       Module.removeRunDependency("idbfs");
-    });
+    };
+    Module.FS.syncfs(true, (err) => { if (err) console.warn("loading saves", err); done(!err); });
+    setTimeout(() => done(false), 10000);
   }],
   onRuntimeInitialized: async () => {
+    window.azaharReady = true;
     const commit = Module.UTF8ToString(Module._web_source_commit());
     if (/^[0-9a-f]{7,40}$/.test(commit)) $("source").href = `https://github.com/sp00nznet/azahar-web/tree/${commit}`;
+    // Saves sync every 3 s. Not on pagehide or visibilitychange: Safari freezes a page that is
+    // mid-write when you leave, and that blocks the next page's restore in the same tab.
     setInterval(persist, 3000);
-    addEventListener("pagehide", persist);
-    document.addEventListener("visibilitychange", () => document.hidden && persist());
 
     const game = new URLSearchParams(location.search).get("game");
     if (game === null) { showPicker(); msg("Pick a .3dsx file to play, or drop one on the page."); return; }
@@ -340,7 +353,15 @@ var Module = {
   },
   print: (t) => console.log(t),
   printErr: (t) => console.warn(t),
+  // Startup steps still pending (saves, wasm, worker threads); read by the stall message below.
+  monitorRunDependencies: (left) => { window.azaharPending = left; },
 };
+// If startup never finishes, say so rather than showing "Loading" forever.
+setTimeout(() => {
+  if (!window.azaharReady) {
+    msg("The emulator is taking a long time to start. Try reloading, or open the page in a new tab.", true);
+  }
+}, 30000);
 </script>
 {{{ SCRIPT }}}
 </body>
