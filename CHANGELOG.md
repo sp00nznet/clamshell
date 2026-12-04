@@ -1,6 +1,6 @@
 # Changelog
 
-azahar-web's own changes. Azahar's history is in git (`upstream` remote).
+clamshell's own changes. Azahar's history is in git (`upstream` remote).
 
 ## Unreleased
 
@@ -24,6 +24,8 @@ azahar-web's own changes. Azahar's history is in git (`upstream` remote).
 - Safari: saves sync every 3 s only (syncing as the page left froze the next load in that tab),
   and the save restore gives up after 10 s with saving off for that visit. Memory 640 MB, max 1 GB.
 - `tools/setup.py` works from Git Bash and pins the emsdk clone. `Setup.cmd` no longer runs twice.
+- Renamed from azahar-web to clamshell: a fork shouldn't carry Azahar's name. Azahar is credited in the
+  README and the page footer.
 
 ### Removed
 - `src/core/hw/default_keys.h` (upstream's key blob). `ENABLE_BUILTIN_KEYBLOB` defaults to OFF.

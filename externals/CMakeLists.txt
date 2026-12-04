@@ -348,7 +348,7 @@ else()
     target_disable_warnings(ssl)
     target_compile_definitions(ssl PRIVATE -DHAVE_INET_NTOP)
     if (EMSCRIPTEN)
-        # azahar-web: libressl has no arc4random hooks for Emscripten; its Linux ones
+        # clamshell: libressl has no arc4random hooks for Emscripten; its Linux ones
         # (pthread mutex, mmap, getentropy) all exist there.
         set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/libressl/crypto/compat/arc4random.c
             DIRECTORY libressl/crypto

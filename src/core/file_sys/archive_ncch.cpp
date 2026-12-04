@@ -297,7 +297,7 @@ ResultVal<std::size_t> NCCHFile::Write(const u64 offset, const std::size_t lengt
                                        const bool update_timestamp, const u8* buffer) {
     LOG_ERROR(Service_FS, "Attempted to write to NCCH file");
     // TODO(shinyquagsire23): Find error code
-    return std::size_t{0}; // azahar-web: size_t is 32-bit on wasm
+    return std::size_t{0}; // clamshell: size_t is 32-bit on wasm
 }
 
 u64 NCCHFile::GetSize() const {

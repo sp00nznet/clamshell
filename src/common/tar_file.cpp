@@ -111,7 +111,7 @@ struct TarArchiveImpl {
                 if (position > archive_size || h.size > archive_size - position) {
                     return Fail();
                 }
-                // azahar-web (2026-11-30): explicit casts, size_t is 32-bit on wasm.
+                // clamshell (2026-11-30): explicit casts, size_t is 32-bit on wasm.
                 file_infos.emplace_back(TarArchive::TarFileInfo{
                     .name = std::string(name),
                     .position = static_cast<std::size_t>(position),

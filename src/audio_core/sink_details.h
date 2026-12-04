@@ -24,7 +24,7 @@ enum class SinkType : u32 {
     LibRetro = 5,
 #endif
 #ifdef __EMSCRIPTEN__
-    Web = 6, // Added by azahar-web (2026-11-30): browser build.
+    Web = 6, // Added by clamshell (2026-11-30): browser build.
 #endif
 };
 

@@ -1,7 +1,7 @@
-// Copyright 2026 azahar-web contributors
+// Copyright 2026 clamshell contributors
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
-// Added by azahar-web (2026-11-30): browser frontend, built with Emscripten. Its boot sequence
+// Added by clamshell (2026-11-30): browser frontend, built with Emscripten. Its boot sequence
 // follows the removed citra_sdl frontend (Citra Emulator Project / Azahar Emulator Project).
 
 #include <algorithm>

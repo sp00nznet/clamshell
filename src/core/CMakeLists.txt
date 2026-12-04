@@ -1,7 +1,7 @@
 add_library(citra_core STATIC EXCLUDE_FROM_ALL
     3ds.h
     arm/arm_interface.h
-    # azahar-web: tick counts are used by fastinterp too, so they build without dynarmic (wasm).
+    # clamshell: tick counts are used by fastinterp too, so they build without dynarmic (wasm).
     arm/dynarmic/arm_tick_counts.cpp
     arm/dynarmic/arm_tick_counts.h
     arm/exception_handler.cpp

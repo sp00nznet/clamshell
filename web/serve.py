@@ -5,7 +5,7 @@ cross-origin isolated page: COOP same-origin plus COEP require-corp.
     python web/serve.py [dir] [port] [bind]   (default: build-web/bin/Release, 8000, 127.0.0.1)
 Pass 0.0.0.0 as bind to reach it from other machines (it lists the folder it serves).
 Then open http://localhost:8000/citra_web.html (or ...?game=yourgame.3dsx).
-Added by azahar-web (2026-11-30, changed 2026-12-01), from themepark-recomp's tools/serve_wasm.py.
+Added by clamshell (2026-11-30, changed 2026-12-01), from themepark-recomp's tools/serve_wasm.py.
 """
 import http.server
 import os

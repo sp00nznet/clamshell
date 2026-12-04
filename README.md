@@ -1,6 +1,6 @@
-# azahar-web
+# clamshell
 
-A browser build of the [Azahar](https://github.com/azahar-emu/azahar) 3DS emulator: it runs homebrew
+clamshell is a browser build of the [Azahar](https://github.com/azahar-emu/azahar) 3DS emulator: it runs homebrew
 `.3dsx` files in a web page, with no install. It's a fork of Azahar with a new `citra_web` frontend,
 built with Emscripten. Azahar's own README is kept at [docs/azahar-README.md](docs/azahar-README.md).
 
@@ -144,7 +144,7 @@ source links. Games you load are separate programs and keep their own licenses.
 
 ### Changes from upstream
 
-Made by azahar-web, starting 2026-11-30 (GPLv3 section 5a). Each changed file says so where it was
+Made by clamshell contributors, starting 2026-11-30 (GPLv3 section 5a). Each changed file says so where it was
 changed.
 
 - New: `src/citra_web/` (the browser frontend), `src/audio_core/web_sink.h` (Web Audio sink),

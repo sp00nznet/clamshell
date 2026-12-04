@@ -1,4 +1,4 @@
-# Added by azahar-web (2026-11-30). Cache settings for the browser build:
+# Added by clamshell (2026-11-30). Cache settings for the browser build:
 #   emcmake cmake -S . -B build-web -G Ninja -C web/web.cmake
 # Everything the browser can't use is switched off here, not deleted from the tree.
 set(CMAKE_BUILD_TYPE Release CACHE STRING "")

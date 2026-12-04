@@ -1,6 +1,6 @@
 # The browser build
 
-How `citra_web` works, and why. Added by azahar-web, 2026-11-30.
+How `citra_web` works, and why. Added by clamshell, 2026-11-30.
 
 ## Shape
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Added by azahar-web (2026-11-30, changed 2026-12-01): the page for the browser build.
+<!-- Added by clamshell (2026-11-30, changed 2026-12-01): the page for the browser build.
      GPLv2 or any later version. -->
 <html lang="en">
 <head>
@@ -8,7 +8,7 @@
 <!-- Only this site: games, sockets (a game's network calls become WebSockets) and scripts.
      web/nginx.conf sends the same policy as a header, which also covers the emulator's workers. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Azahar (web build)</title>
+<title>clamshell</title>
 <style>
   html, body { margin: 0; background: #111; color: #ddd; font: 14px/1.4 system-ui, sans-serif; }
   main { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; }
@@ -61,11 +61,11 @@
     On a phone, buttons appear under the screens.
   </details>
   <footer>
-    Azahar (web build): a browser build of the <a href="https://github.com/azahar-emu/azahar">Azahar</a>
+    clamshell: a browser build of the <a href="https://github.com/azahar-emu/azahar">Azahar</a>
     3DS emulator, not made or supported by the Azahar team. Plays homebrew .3dsx files only.<br>
-    Copyright Citra Emulator Project, Azahar Emulator Project and azahar-web contributors.
+    Copyright Citra Emulator Project, Azahar Emulator Project and clamshell contributors.
     Free software under the <a href="LICENSE.txt">GNU GPL, version 3 or later</a>, with no warranty.
-    <a id="source" href="https://github.com/sp00nznet/azahar-web">Source code</a>,
+    <a id="source" href="https://github.com/sp00nznet/clamshell">Source code</a>,
     <a href="third-party-notices.txt">third-party notices</a>.
     Games you load are separate programs with their own licenses.
   </footer>
@@ -328,7 +328,7 @@ var Module = {
   onRuntimeInitialized: async () => {
     window.azaharReady = true;
     const commit = Module.UTF8ToString(Module._web_source_commit());
-    if (/^[0-9a-f]{7,40}$/.test(commit)) $("source").href = `https://github.com/sp00nznet/azahar-web/tree/${commit}`;
+    if (/^[0-9a-f]{7,40}$/.test(commit)) $("source").href = `https://github.com/sp00nznet/clamshell/tree/${commit}`;
     // Saves sync every 3 s. Not on pagehide or visibilitychange: Safari freezes a page that is
     // mid-write when you leave, and that blocks the next page's restore in the same tab.
     setInterval(persist, 3000);

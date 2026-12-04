@@ -1,4 +1,4 @@
-# Added by azahar-web (2026-12-01). Writes third-party-notices.txt next to the built player:
+# Added by clamshell (2026-12-01). Writes third-party-notices.txt next to the built player:
 # the license of everything linked into citra_web.wasm, so it ships with the binary.
 #   cmake -DSRC=<repo> -DEMSCRIPTEN_ROOT=<emscripten dir> -DOUT=<file> -P web/notices.cmake
 # Run by src/citra_web/CMakeLists.txt after each link. Keep the list in step with the link line.
@@ -36,7 +36,7 @@ set(entries
     "compiler-rt (via Emscripten)|https://compiler-rt.llvm.org|EM:system/lib/compiler-rt/LICENSE.TXT"
 )
 
-set(text "Third-party software in this build of azahar-web (citra_web.wasm and citra_web.js).\n")
+set(text "Third-party software in this build of clamshell (citra_web.wasm and citra_web.js).\n")
 string(APPEND text "The player as a whole is GPL-3.0-or-later. Its source is linked from the page footer.\n")
 foreach(entry IN LISTS entries)
     string(REPLACE "|" ";" parts "${entry}")

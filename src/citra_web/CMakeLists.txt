@@ -1,4 +1,4 @@
-# Added by azahar-web (2026-11-30): the browser frontend.
+# Added by clamshell (2026-11-30): the browser frontend.
 if (NOT EMSCRIPTEN)
     message(FATAL_ERROR "citra_web only builds with Emscripten (emcmake cmake ...)")
 endif()

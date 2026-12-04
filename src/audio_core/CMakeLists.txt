@@ -31,7 +31,7 @@ add_library(audio_core STATIC EXCLUDE_FROM_ALL
     interpolate.h
     null_input.h
     null_sink.h
-    web_sink.h # Added by azahar-web (2026-11-30)
+    web_sink.h # Added by clamshell (2026-11-30)
     precompiled_headers.h
     sink.h
     sink_details.cpp

@@ -3,7 +3,7 @@
 Runs exactly the README's "Step by step" commands, skipping what's already done, so a rerun after
 a failure picks up where it stopped. The log goes to build-web/setup.log.
     python tools/setup.py [--emsdk PATH] [--no-serve]
-Added by azahar-web (2026-11-30).
+Added by clamshell (2026-11-30).
 """
 import argparse
 import os

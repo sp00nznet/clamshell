@@ -43,7 +43,7 @@ public:
         if (offset > size) {
             return ResultWriteBeyondEnd;
         } else if (offset == size) {
-            return std::size_t{0}; // azahar-web: size_t is 32-bit on wasm
+            return std::size_t{0}; // clamshell: size_t is 32-bit on wasm
         }
 
         if (offset + length > size) {
