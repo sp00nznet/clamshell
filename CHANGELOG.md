@@ -28,6 +28,8 @@ clamshell's own changes. Azahar's history is in git (`upstream` remote).
   README and the page footer.
 
 ### Removed
+- Upstream's built-in ClCertA certificate and key (`ctr-common-1-*.h`). This fork ships no Nintendo
+  keys or certificates.
 - LibreSSL from the browser build: its OpenSSL licence is GPL-incompatible. Games' https requests
   fail (the page's CSP blocked them already); random bytes come from Crypto++.
 - `src/core/hw/default_keys.h` (upstream's key blob). `ENABLE_BUILTIN_KEYBLOB` defaults to OFF.

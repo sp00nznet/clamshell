@@ -165,5 +165,7 @@ changed.
 - `src/input_common/main.cpp`: no CemuhookUDP input on Emscripten.
 - `src/core/hw/default_keys.h` removed and `ENABLE_BUILTIN_KEYBLOB` defaults to OFF (2026-12-01):
   this fork carries no keys. Upstream's history still has the file.
-- `.github/workflows/*`: manual runs only (this fork is private).
+- `src/core/hle/service/http/ctr-common-1-{cert,key}.h` removed (2026-12-03): upstream's built-in copy
+  of Nintendo's ClCertA. HTTP:C now needs the console's own file. Upstream's history still has them.
+- `.github/workflows/*`: manual runs only.
 - Azahar's README moved to `docs/azahar-README.md`.
