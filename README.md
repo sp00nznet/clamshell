@@ -153,8 +153,10 @@ changed.
   `Setup.cmd`, `setup.sh`, this README and `docs/web.md`.
 - `CMakeLists.txt`, `src/CMakeLists.txt`: `-pthread` and wasm exceptions under Emscripten, and the
   `ENABLE_WEB` option.
-- `externals/CMakeLists.txt`: `tsl::robin_map` without dynarmic, and LibreSSL's arc4random on
-  Emscripten.
+- `externals/CMakeLists.txt`: `tsl::robin_map` without dynarmic; no LibreSSL on Emscripten
+  (2026-12-03).
+- `src/core/hle/service/http/http_c.cpp`: https requests fail when built without TLS.
+- `src/core/hle/service/{am/am,ssl/ssl_c}.cpp`: random bytes from Crypto++ instead of LibreSSL.
 - `src/core/CMakeLists.txt`: the ARM tick-count table builds without dynarmic (fastinterp uses it).
 - `src/audio_core/sink_details.*`, `src/audio_core/CMakeLists.txt`: the Web Audio sink.
 - `src/common/tar_file.cpp`, `src/core/file_sys/{archive_extsavedata,archive_ncch,ivfc_archive}.cpp`:

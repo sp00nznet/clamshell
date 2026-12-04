@@ -2,7 +2,7 @@
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
 
-#include <openssl/rand.h>
+#include <cryptopp/osrng.h> // clamshell (2026-12-03): was openssl/rand.h, no LibreSSL on wasm
 #include "common/archives.h"
 #include "common/common_types.h"
 #include "core/core.h"
@@ -75,7 +75,7 @@ void InstallInterfaces(Core::System& system) {
 
 void GenerateRandomData(std::vector<u8>& out) {
     // Fill the output buffer with random data.
-    RAND_bytes(out.data(), static_cast<int>(out.size()));
+    CryptoPP::OS_GenerateRandomBlock(false, out.data(), out.size());
 }
 
 } // namespace Service::SSL

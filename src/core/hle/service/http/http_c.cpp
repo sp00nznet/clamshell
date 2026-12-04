@@ -500,6 +500,12 @@ void Context::MakeRequestNonSSL(httplib::Request& request, const Common::URLInfo
 
 void Context::MakeRequestSSL(httplib::Request& request, const Common::URLInfo& url_info,
                              std::vector<Context::RequestHeader>& pending_headers) {
+#ifndef CPPHTTPLIB_OPENSSL_SUPPORT
+    // clamshell (2026-12-03): the browser build has no TLS library, so https requests fail.
+    LOG_ERROR(Service_HTTP, "https isn't supported in this build: {}", url_info.host);
+    state = RequestState::Completed;
+    FinishTransfer();
+#else
     httplib::Error error{-1};
     X509* cert = nullptr;
     EVP_PKEY* key = nullptr;
@@ -556,6 +562,7 @@ void Context::MakeRequestSSL(httplib::Request& request, const Common::URLInfo& u
     }
 
     FinishTransfer();
+#endif
 }
 
 bool Context::ContentProvider(size_t offset, size_t length, httplib::DataSink& sink) {

@@ -49,9 +49,9 @@ How `citra_web` works, and why. Added by clamshell, 2026-11-30.
 
 - `wasm64` (`-sMEMORY64`) would have avoided the 32-bit `size_t` fixes, but Safari doesn't run it.
   Four `0ULL` returns and one tar-header struct were all that broke on wasm32.
-- LibreSSL has no arc4random hooks for Emscripten. Setting the property on `compat/arc4random.c` with a
-  relative path did nothing; it needs the full path plus `DIRECTORY libressl/crypto`. The Linux hooks
-  (pthread mutex, `mmap`, `getentropy`) all exist under Emscripten.
+- LibreSSL in the browser build (dropped 2026-12-03). It built, with its Linux arc4random hooks forced on,
+  but the page's CSP blocks a game's connections anyway and the FSF counts the OpenSSL licence as
+  GPL-incompatible. Now `HTTP:C` refuses https and `AM`/`SSL:C` take random bytes from Crypto++.
 - The first run died with `unordered_map::at: key not found`: the frontend must fill
   `Settings::values.lle_modules` (as libretro does), or service start-up throws.
 - `python -m http.server` alone isn't enough: without COOP/COEP the page stops with a message.

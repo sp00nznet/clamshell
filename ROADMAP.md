@@ -3,7 +3,7 @@
 ## Next
 - Test on a real Mac (Safari), an iPhone and an Android phone, and fill in the README's fps table.
 - Run the build on netlab (needs an Emscripten builder there) instead of the workstation.
-- Make the network pieces optional in CMake (LibreSSL, enet, `HTTP:C`/`SSL:C`/`AM` crypto) so the
+- Make the rest of the network pieces optional in CMake (enet, `HTTP:C`) so the
   browser build can drop them; today they build and the page's CSP blocks their connections.
 - Double-buffer the screens if tearing shows.
 - A Circle Pad on the on-screen controls, and a landscape phone layout (the screens are small at 844x390).

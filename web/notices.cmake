@@ -17,7 +17,6 @@ set(entries
     "GameMode client header|https://github.com/FeralInteractive/gamemode|HEAD:externals/gamemode/include/gamemode_client.h"
     "cpp-httplib|https://github.com/yhirose/cpp-httplib|HEAD:externals/httplib/httplib.h"
     "JSON for Modern C++|https://github.com/nlohmann/json|HEAD:externals/json/json.hpp"
-    "LibreSSL (OpenSSL and SSLeay licenses)|https://www.libressl.org|externals/libressl/COPYING"
     "LodePNG|https://github.com/lvandeve/lodepng|externals/lodepng/lodepng/LICENSE"
     "microtar|https://github.com/rxi/microtar|externals/microtar/LICENSE"
     "nihstro|https://github.com/neobrain/nihstro|externals/nihstro/license.txt"

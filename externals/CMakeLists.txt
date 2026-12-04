@@ -336,7 +336,12 @@ else()
 endif()
 
 # OpenSSL
-if (USE_SYSTEM_OPENSSL)
+if (EMSCRIPTEN)
+    # clamshell (2026-12-03): no TLS in the browser build. The page's CSP blocks a game's sockets
+    # anyway, and the FSF counts LibreSSL's OpenSSL licence as GPL-incompatible. HTTP:C refuses
+    # https requests; AM and SSL:C take their random bytes from Crypto++.
+    set(OPENSSL_LIBRARIES "")
+elseif (USE_SYSTEM_OPENSSL)
     find_package(OpenSSL 1.1)
     set(OPENSSL_LIBRARIES OpenSSL::SSL OpenSSL::Crypto)
 else()
@@ -347,13 +352,6 @@ else()
     target_include_directories(ssl INTERFACE ./libressl/include)
     target_disable_warnings(ssl)
     target_compile_definitions(ssl PRIVATE -DHAVE_INET_NTOP)
-    if (EMSCRIPTEN)
-        # clamshell: libressl has no arc4random hooks for Emscripten; its Linux ones
-        # (pthread mutex, mmap, getentropy) all exist there.
-        set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/libressl/crypto/compat/arc4random.c
-            DIRECTORY libressl/crypto
-            PROPERTIES COMPILE_DEFINITIONS __linux__)
-    endif()
     get_directory_property(OPENSSL_LIBRARIES
         DIRECTORY libressl
         DEFINITION OPENSSL_LIBS)
@@ -384,8 +382,10 @@ else()
     target_include_directories(httplib INTERFACE ./httplib)
     target_disable_warnings(httplib)
 endif()
-target_compile_options(httplib INTERFACE -DCPPHTTPLIB_OPENSSL_SUPPORT)
-target_link_libraries(httplib INTERFACE ${OPENSSL_LIBRARIES})
+if (NOT EMSCRIPTEN)
+    target_compile_options(httplib INTERFACE -DCPPHTTPLIB_OPENSSL_SUPPORT)
+    target_link_libraries(httplib INTERFACE ${OPENSSL_LIBRARIES})
+endif()
 
 if (UNIX AND NOT APPLE)
     add_subdirectory(gamemode EXCLUDE_FROM_ALL)

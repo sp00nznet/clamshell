@@ -28,4 +28,6 @@ clamshell's own changes. Azahar's history is in git (`upstream` remote).
   README and the page footer.
 
 ### Removed
+- LibreSSL from the browser build: its OpenSSL licence is GPL-incompatible. Games' https requests
+  fail (the page's CSP blocked them already); random bytes come from Crypto++.
 - `src/core/hw/default_keys.h` (upstream's key blob). `ENABLE_BUILTIN_KEYBLOB` defaults to OFF.
