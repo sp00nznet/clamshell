@@ -13,8 +13,8 @@
 - Swap games without a reload.
 
 ## Later
-- The sp00.nz games page (its own job), which needs this repo public first: serving the `.wasm`
-  publicly means offering the source (decide issue before that job).
+- The sp00.nz games page (its own job). The repo is public (2026-12-03), so the page's footer link
+  covers the source offer; it still needs a decide issue before that job.
 - Faster 3D: the GL renderer on WebGL2, or a multi-threaded software rasterizer.
 
 ## Out of scope
