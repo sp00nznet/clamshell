@@ -15,7 +15,8 @@
 ## Later
 - The sp00.nz games page (its own job). The repo is public (2026-12-03), so the page's footer link
   covers the source offer; it still needs a decide issue before that job.
-- Faster 3D: the GL renderer on WebGL2, or a multi-threaded software rasterizer.
+- Faster 3D: spread the PICA vertex-shader interpreter over the idle worker threads (the next
+  hotspot after the 2026-12-12 rasterizer fix), or the GL renderer on WebGL2.
 
 ## Out of scope
 - `.3ds`, `.cia`, `.cci` and other commercial formats; keys, firmware or system archives.

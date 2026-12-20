@@ -303,8 +303,7 @@ void RasterizerSoftware::ProcessTriangle(const Vertex& v0, const Vertex& v1, con
 
     // Enter rasterization loop, starting at the center of the topleft bounding box corner.
     // TODO: Not sure if looping through x first might be faster
-    for (u16 y = min_y + 8; y < max_y; y += 0x10) {
-        const auto process_scanline = [&, y] {
+    const auto process_scanline = [&](u16 y) {
             for (u16 x = min_x + 8; x < max_x; x += 0x10) {
                 // Do not process the pixel if it's inside the scissor box and the scissor mode is
                 // set to Exclude.
@@ -467,7 +466,27 @@ void RasterizerSoftware::ProcessTriangle(const Vertex& v0, const Vertex& v1, con
                 }
             }
         };
-        sw_workers.QueueWork(std::move(process_scanline));
+
+    // clamshell (2026-12-12): one task per row cost a lock, an allocation and a wakeup each, so
+    // with small triangles the caller spent most of its time waiting on the workers. Small
+    // triangles now run here; big ones get one task per worker, each taking every n-th row.
+    // ponytail: InlineArea was tuned on Chromium with tools/wasm_check.py; retune if a platform differs.
+    constexpr u32 InlineArea = 1024;
+    const u32 width_px = (max_x - min_x) >> 4;
+    const u32 height_px = (max_y - min_y) >> 4;
+    if (width_px * height_px <= InlineArea || num_sw_threads < 2) {
+        for (u32 y = min_y + 8; y < max_y; y += 0x10) {
+            process_scanline(static_cast<u16>(y));
+        }
+        return;
+    }
+    const u32 tasks = std::min<u32>(static_cast<u32>(num_sw_threads), height_px);
+    for (u32 t = 0; t < tasks; ++t) {
+        sw_workers.QueueWork([&, t] {
+            for (u32 y = min_y + 8 + t * 0x10; y < max_y; y += tasks * 0x10) {
+                process_scanline(static_cast<u16>(y));
+            }
+        });
     }
     sw_workers.WaitForRequests();
 }
