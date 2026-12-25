@@ -29,14 +29,14 @@ about 40 fps for hanging and 2-4 fps in play for phase-lock, so take these as ro
 
 | Game | Chrome 158 | Firefox 157 | WebKit 27.2 (Playwright, Windows) | Safari 18.6 (Mac VM, 4 cores) | Phone |
 |---|---|---|---|---|---|
-| shelf-3ds `hanging` (2D, text) | 45 fps | 46-51 fps | 46 fps | 30 fps | untested |
-| `phase-lock-3ds` (citro3d) | 5 fps (12 on its title) | 2 fps | 4 fps | 3-5 fps (10 on its title) | untested |
-| shelf-3ds `fsvng` (citro3d, light) | 57 fps | | | | |
+| `hanging` (2D, text) | 45 fps | 46-51 fps | 46 fps | 30 fps | untested |
+| `phase-lock` (citro3d) | 5 fps (12 on its title) | 2 fps | 4 fps | 3-5 fps (10 on its title) | untested |
+| `fsvng` (citro3d, light) | 57 fps | | | | |
 
 2026-12-12, after the rasterizer change (small triangles drawn on the emulation thread, big ones
 split one task per worker): headless Chromium 160 on an idle 16-core netlab builder, fps in play
-(before -> after): phase-lock 1 -> 12 (title 4 -> 31), spireseed 19 -> 32, glimmerford 12 -> 18,
-pinball-3ds 2 -> 13, crosswind 1 -> 8, wreck-rally 1 -> 4, tagout 1 -> 3, boneward 1 -> 3. The
+(before -> after): phase-lock 1 -> 12 (title 4 -> 31), and seven other games of ours
+19 -> 32, 12 -> 18, 2 -> 13, 1 -> 8, 1 -> 4, 1 -> 3 and 1 -> 3. The
 heavy ones now spend their time in the vertex-shader interpreter and the pixel loop.
 `tools/wasm_check.py --profile trace.json` and `tools/wasm_profile.py trace.json` show where
 (link with `--profiling-funcs` for names).
@@ -49,9 +49,9 @@ through `safaridriver` on netlab's macOS VM (no GPU; the renderer doesn't use on
 From `tools/wasm_check.py` in headless Chrome, on this build. The games shown are our own and are
 not covered by this repo's GPL (all rights reserved):
 
-| hanging, in play | phase-lock-3ds, in play |
+| hanging, in play | phase-lock, in play |
 |---|---|
-| ![hanging](docs/screenshots/hanging-chrome.png) | ![phase-lock-3ds](docs/screenshots/phase-lock-chrome.png) |
+| ![hanging](docs/screenshots/hanging-chrome.png) | ![phase-lock](docs/screenshots/phase-lock-chrome.png) |
 
 ## Getting Started
 
